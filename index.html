@@ -842,6 +842,7 @@
     var fallbackCanvasRafId = null;
     let isNavigatingRoute = false;
     let previewSessionBgBlobUrl = '';
+    let cardVideoObserver = null;
 
     function pauseAllBackgroundVideos(shouldPause) {
       const bgVideo = document.getElementById('hero-loop-video');
@@ -860,7 +861,15 @@
       const container = document.getElementById('main-content');
       if (!container) return;
 
-      container.querySelectorAll('video').forEach((vid) => {
+      if (cardVideoObserver) {
+        cardVideoObserver.disconnect();
+        cardVideoObserver = null;
+      }
+
+      const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+      const videos = container.querySelectorAll('video');
+
+      videos.forEach((vid) => {
         vid.muted = true;
         vid.defaultMuted = true;
         vid.loop = true;
@@ -879,6 +888,26 @@
         vid.addEventListener('loadedmetadata', applyNaturalRatio, { once: true });
         if (vid.readyState >= 1) applyNaturalRatio();
       });
+
+      // Di HP / layar sentuh: putar otomatis hanya video yang sedang terlihat di layar
+      if (isTouchDevice && 'IntersectionObserver' in window && videos.length > 0) {
+        cardVideoObserver = new IntersectionObserver(
+          (entries) => {
+            const modalOpen = !document.getElementById('media-preview-modal')?.classList.contains('hidden');
+            if (modalOpen) return;
+            entries.forEach((entry) => {
+              const vid = entry.target;
+              if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+                vid.play().catch(() => {});
+              } else {
+                vid.pause();
+              }
+            });
+          },
+          { threshold: [0.25, 0.5] }
+        );
+        videos.forEach((vid) => cardVideoObserver.observe(vid));
+      }
     }
 
     function updateVideoBackgroundLayout(route) {
