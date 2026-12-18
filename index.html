@@ -120,6 +120,24 @@
         window.__pendingFallbackMotionBg = true;
       };
     }
+
+    // Definisikan dismissPreloader sejak awal agar tombol Lewati Intro selalu berfungsi
+    window.dismissPreloader = function dismissPreloader() {
+      const preloader = document.getElementById('intro-preloader');
+      if (!preloader || preloader.dataset.dismissed === 'true') return;
+      preloader.dataset.dismissed = 'true';
+      preloader.classList.add('preloader-wipe-out');
+      setTimeout(() => {
+        preloader.style.display = 'none';
+      }, 800);
+    };
+
+    // Guard awal agar renderCurrentRoute aman dipanggil kapan saja sebelum/saat script utama dimuat
+    if (typeof window.renderCurrentRoute !== 'function') {
+      window.renderCurrentRoute = function renderCurrentRouteStub() {
+        window.__pendingRenderCurrentRoute = true;
+      };
+    }
   </script>
 </head>
 
@@ -219,21 +237,31 @@
         </div>
       </button>
 
-      <nav aria-label="Navigasi Utama" class="hidden xl:flex items-center gap-1 overflow-x-auto py-1">
-        <button data-nav="home" onclick="navigateTo('home')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Home</button>
-        <button data-nav="about" onclick="navigateTo('about')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">About Me</button>
-        <button data-nav="achievements" onclick="navigateTo('achievements')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Achievements</button>
-        <button data-nav="flow-edit" onclick="navigateTo('flow-edit')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Flow Edit</button>
-        <button data-nav="cinematography" onclick="navigateTo('cinematography')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Cinematography</button>
-        <button data-nav="typography" onclick="navigateTo('typography')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Typography</button>
-        <button data-nav="after-movie" onclick="navigateTo('after-movie')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">After Movie</button>
-        <button data-nav="short-movie" onclick="navigateTo('short-movie')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Short Movie</button>
-        <button data-nav="bumper-video" onclick="navigateTo('bumper-video')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Bumper Video</button>
-        <button data-nav="jedag-jedug" onclick="navigateTo('jedag-jedug')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Jedag Jedug</button>
-        <button data-nav="contact" onclick="navigateTo('contact')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition">Contact Person</button>
+      <nav aria-label="Navigasi Utama" class="hidden xl:flex items-center gap-1 overflow-x-auto whitespace-nowrap py-1">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Home</button>
+        <button data-nav="about" onclick="navigateTo('about')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">About Me</button>
+        <button data-nav="achievements" onclick="navigateTo('achievements')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Achievements</button>
+        <button data-nav="flow-edit" onclick="navigateTo('flow-edit')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Flow Edit</button>
+        <button data-nav="cinematography" onclick="navigateTo('cinematography')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Cinematography</button>
+        <button data-nav="typography" onclick="navigateTo('typography')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Typography</button>
+        <button data-nav="after-movie" onclick="navigateTo('after-movie')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">After Movie</button>
+        <button data-nav="short-movie" onclick="navigateTo('short-movie')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Short Movie</button>
+        <button data-nav="bumper-video" onclick="navigateTo('bumper-video')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Bumper Video</button>
+        <button data-nav="jedag-jedug" onclick="navigateTo('jedag-jedug')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Jedag Jedug</button>
+        <button data-nav="contact" onclick="navigateTo('contact')" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition">Contact Person</button>
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="toggleLanguageMode()"
+          id="lang-toggle-btn"
+          title="Ganti Bahasa / Switch Language"
+          class="px-3 py-2 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 hover:bg-white/15 text-zinc-200 hover:text-white transition tracking-wider"
+        >
+          ID / EN
+        </button>
+
         <button
           type="button"
           onclick="openAdminPanelOrLogin()"
@@ -375,6 +403,11 @@
     id="toast-banner"
     class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-surface border border-white/15 px-4 py-3 text-xs font-medium text-white shadow-2xl"
   ></div>
+
+  <script>
+    // Pastikan portfolioData sudah terinisialisasi sebelum <script type="module"> Firestore berjalan
+    var portfolioData = window.portfolioData || null;
+  </script>
 
   <!-- 9. FIREBASE FIRESTORE REAL-TIME ENGINE -->
   <script type="module">
@@ -548,21 +581,29 @@
   <script>
     const STORAGE_KEY_DATA = 'hanz_edtz_portfolio_data_v1';
     const STORAGE_KEY_ADMIN_AUTH = 'hanz_edtz_admin_active_v1';
+    const STORAGE_KEY_LANG = 'hanz_edtz_lang_v1';
     const ADMIN_SECRET_HASH = 'hanz_WB12';
     const DEFAULT_BG_VIDEO_SRC = 'background website.mp4';
 
     const MENU_CATEGORIES = [
-      { id: 'home', label: 'Home' },
-      { id: 'about', label: 'About Me' },
-      { id: 'achievements', label: 'Achievements', desc: 'Video film yang juara, foto sertifikat, dan experience kepanitiaan.' },
-      { id: 'flow-edit', label: 'Flow Edit', desc: 'Kumpulan karya flow transition, speed-ramp, dan momentum visual.' },
-      { id: 'cinematography', label: 'Cinematography', desc: 'Eksplorasi pencahayaan, komposisi, pergerakan kamera, dan color grading.' },
-      { id: 'typography', label: 'Typography', desc: 'Motion typography, kinetic text, dan editorial title sequence.' },
-      { id: 'after-movie', label: 'After Movie', desc: 'Dokumentasi dan rangkuman emosional jalannya acara serta event.' },
-      { id: 'short-movie', label: 'Short Movie', desc: 'Film pendek dengan penekanan pacing naratif, emosi, dan scoring.' },
-      { id: 'bumper-video', label: 'Bumper Video', desc: 'Opening bumper singkat dan identitas visual brand.' },
-      { id: 'jedag-jedug', label: 'Jedag Jedug', desc: 'Editan beat-sync presisi, motion impact, dan transisi dinamis.' },
-      { id: 'contact', label: 'Contact Person' },
+      { id: 'home', label: 'Home', labelEn: 'Home' },
+      { id: 'about', label: 'About Me', labelEn: 'About Me' },
+      { id: 'achievements', label: 'Achievements', labelEn: 'Achievements', desc: 'Award, credentials, dan experience kepanitiaan serta produksi film.' },
+      { id: 'flow-edit', label: 'Flow Edit', labelEn: 'Flow Edit', desc: 'Kumpulan karya flow transition, speed-ramp, dan momentum visual.' },
+      { id: 'cinematography', label: 'Cinematography', labelEn: 'Cinematography', desc: 'Eksplorasi pencahayaan, komposisi, pergerakan kamera, dan color grading.' },
+      { id: 'typography', label: 'Typography', labelEn: 'Typography', desc: 'Motion typography, kinetic text, dan editorial title sequence.' },
+      { id: 'after-movie', label: 'After Movie', labelEn: 'After Movie', desc: 'Dokumentasi dan rangkuman emosional jalannya acara serta event.' },
+      { id: 'short-movie', label: 'Short Movie', labelEn: 'Short Movie', desc: 'Film pendek dengan penekanan pacing naratif, emosi, dan scoring.' },
+      { id: 'bumper-video', label: 'Bumper Video', labelEn: 'Bumper Video', desc: 'Opening bumper singkat dan identitas visual brand.' },
+      { id: 'jedag-jedug', label: 'Jedag Jedug', labelEn: 'Jedag Jedug', desc: 'Editan beat-sync presisi, motion impact, dan transisi dinamis.' },
+      { id: 'contact', label: 'Contact Person', labelEn: 'Contact Person' },
+    ];
+
+    const ACHIEVEMENT_SUBMENUS = [
+      { id: 'all', label: 'All', labelEn: 'All' },
+      { id: 'award', label: 'Award', labelEn: 'Award' },
+      { id: 'credentials', label: 'Credentials', labelEn: 'Credentials' },
+      { id: 'experience', label: 'Experience', labelEn: 'Experience' },
     ];
 
     function resolveMediaSrc(url, fallbackFileName = '') {
@@ -577,15 +618,38 @@
       return '';
     }
 
+    function normalizeAchievementSubcategory(rawSub, categoryTag = '', title = '') {
+      const s = String(rawSub || '').trim().toLowerCase();
+      if (['award', 'credentials', 'experience'].includes(s)) return s;
+      const combo = `${categoryTag} ${title}`.toLowerCase();
+      if (/sertifikat|credential|lisensi|workshop|course|pelatihan/.test(combo)) return 'credentials';
+      if (/panitia|experience|pengalaman|organisasi|crew|divisi|event/.test(combo)) return 'experience';
+      return 'award';
+    }
+
     function normalizePortfolioData(parsed = {}) {
       const defaults = createDefaultData();
       const mergedItems = { ...defaults.itemsByCategory };
       Object.keys(parsed.itemsByCategory || {}).forEach((catKey) => {
         const list = Array.isArray(parsed.itemsByCategory[catKey]) ? parsed.itemsByCategory[catKey] : [];
-        mergedItems[catKey] = list.map((it) => ({
-          ...it,
-          mediaUrl: resolveMediaSrc(it.mediaUrl, it.sourceFileName),
-        }));
+        mergedItems[catKey] = list.map((it) => {
+          const cleanMediaUrl = resolveMediaSrc(it.mediaUrl, it.sourceFileName);
+          const cleanThumbUrl = resolveMediaSrc(it.thumbnailUrl, it.thumbnailFileName);
+          const normalized = {
+            ...it,
+            mediaUrl: cleanMediaUrl,
+            thumbnailUrl: cleanThumbUrl,
+            thumbnailFileName: it.thumbnailFileName || '',
+          };
+          if (catKey === 'achievements') {
+            normalized.achievementType = normalizeAchievementSubcategory(
+              it.achievementType,
+              it.categoryTag,
+              it.title
+            );
+          }
+          return normalized;
+        });
       });
 
       const mergedModels = Array.isArray(parsed.about?.modelPhotos) && parsed.about.modelPhotos.length > 0
@@ -600,11 +664,17 @@
         ? rawBgSrc
         : (resolveMediaSrc(parsed.backgroundVideoSrc, DEFAULT_BG_VIDEO_SRC) || DEFAULT_BG_VIDEO_SRC);
 
+      const mergedCatDescriptions = {
+        ...defaults.categoryDescriptions,
+        ...(parsed.categoryDescriptions || {}),
+      };
+
       return {
         ...defaults,
         ...parsed,
         logoSrc: resolveMediaSrc(parsed.logoSrc, 'logo website.jpeg') || 'logo website.jpeg',
         backgroundVideoSrc: safeBgSrc,
+        categoryDescriptions: mergedCatDescriptions,
         about: {
           ...defaults.about,
           ...(parsed.about || {}),
@@ -623,12 +693,18 @@
     }
 
     function createDefaultData() {
+      const catDescMap = {};
+      MENU_CATEGORIES.filter((c) => c.desc).forEach((c) => {
+        catDescMap[c.id] = c.desc;
+      });
+
       return {
         brandName: 'Hanz Edtz',
         heroTagline: 'Cinematic Video Editing • Cinematography • Film & Visual Storytelling',
         heroSubtext: 'Merangkai ritme visual, emosi cerita, dan presisi frame untuk setiap karya.',
         logoSrc: 'logo website.jpeg',
         backgroundVideoSrc: DEFAULT_BG_VIDEO_SRC,
+        categoryDescriptions: catDescMap,
         about: {
           introTitle: 'Halo, Saya Hanz',
           introBio: 'Editor video, sinematografer, dan pembuat film pendek yang berfokus pada ritme visual, emosi cerita, serta ketepatan transisi.',
@@ -683,22 +759,41 @@
             {
               id: 'ach-1',
               title: 'Juara Film — Produksi & Penyutradaraan (Reel 01)',
-              categoryTag: 'Juara Film',
+              categoryTag: 'Award',
+              achievementType: 'award',
               description: 'Pencapaian penghargaan kompetisi film berkat kekuatan alur cerita, sinematografi, dan ritme editing.',
               durationSec: 142,
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
             {
               id: 'ach-2',
               title: 'Sertifikat Kompetisi & Workshop Film',
-              categoryTag: 'Sertifikat',
+              categoryTag: 'Credentials',
+              achievementType: 'credentials',
               description: 'Dokumentasi sertifikat resmi kejuaraan perfilman, editing, dan pelatihan sinematografi.',
               durationSec: 0,
               mediaUrl: '',
               mediaType: 'image',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
+            },
+            {
+              id: 'ach-3',
+              title: 'Koordinator Dokumentasi & Produksi Event',
+              categoryTag: 'Experience',
+              achievementType: 'experience',
+              description: 'Pengalaman kepanitiaan dan produksi visual acara kampus, festival, serta kegiatan komunitas.',
+              durationSec: 0,
+              mediaUrl: '',
+              mediaType: 'image',
+              sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           'flow-edit': [
@@ -711,6 +806,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           cinematography: [
@@ -723,6 +820,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           typography: [
@@ -735,6 +834,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           'after-movie': [
@@ -747,6 +848,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           'short-movie': [
@@ -759,6 +862,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           'bumper-video': [
@@ -771,6 +876,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
           'jedag-jedug': [
@@ -783,6 +890,8 @@
               mediaUrl: '',
               mediaType: 'video',
               sourceFileName: '',
+              thumbnailUrl: '',
+              thumbnailFileName: '',
             },
           ],
         },
@@ -790,20 +899,32 @@
           instagram: 'https://www.instagram.com/hanz_edtz14/',
           tiktokAffiliate: 'https://www.tiktok.com/@hanz_edtz21',
           tiktokCinematography: 'https://www.tiktok.com/@hanz.editz12',
+          youtube: 'https://www.youtube.com/@hanz_edtz14',
           email: 'ahmadfarhanali04@gmail.com',
           whatsapp: '083870970154',
         },
       };
     }
 
+    function getCategoryDescription(catId) {
+      const custom = portfolioData.categoryDescriptions?.[catId];
+      if (typeof custom === 'string' && custom.trim()) return custom.trim();
+      const meta = MENU_CATEGORIES.find((c) => c.id === catId);
+      return meta?.desc || '';
+    }
+
     function loadPortfolioData() {
-      const defaults = createDefaultData();
       try {
         const raw = localStorage.getItem(STORAGE_KEY_DATA);
-        if (!raw) return defaults;
-        return normalizePortfolioData(JSON.parse(raw));
+        if (!raw) {
+          const fresh = createDefaultData();
+          savePortfolioData(fresh, true);
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        return normalizePortfolioData(parsed);
       } catch (_) {
-        return defaults;
+        return createDefaultData();
       }
     }
 
@@ -822,6 +943,7 @@
           sanitized.itemsByCategory[catKey] = (sanitized.itemsByCategory[catKey] || []).map((it) => ({
             ...it,
             mediaUrl: resolveMediaSrc(it.mediaUrl, it.sourceFileName),
+            thumbnailUrl: resolveMediaSrc(it.thumbnailUrl, it.thumbnailFileName),
           }));
         });
         if (sanitized.about && Array.isArray(sanitized.about.modelPhotos)) {
@@ -837,14 +959,43 @@
       } catch (_) {}
     }
 
-    let portfolioData = loadPortfolioData();
+    portfolioData = loadPortfolioData();
+    window.portfolioData = portfolioData;
     let currentRoute = 'home';
+    let currentAchievementFilter = 'all';
+    let currentLang = localStorage.getItem(STORAGE_KEY_LANG) === 'en' ? 'en' : 'id';
     let isAdminActive = localStorage.getItem(STORAGE_KEY_ADMIN_AUTH) === 'true';
     let adminActiveTab = 'general';
     var fallbackCanvasRafId = null;
     let isNavigatingRoute = false;
-    let previewSessionBgBlobUrl = '';
+    var previewSessionBgBlobUrl = '';
     let cardVideoObserver = null;
+
+    function getCategoryLabel(catMeta) {
+      if (!catMeta) return '';
+      return currentLang === 'en' && catMeta.labelEn ? catMeta.labelEn : catMeta.label;
+    }
+
+    function toggleLanguageMode() {
+      currentLang = currentLang === 'id' ? 'en' : 'id';
+      localStorage.setItem(STORAGE_KEY_LANG, currentLang);
+      const langBtn = document.getElementById('lang-toggle-btn');
+      if (langBtn) {
+        langBtn.textContent = currentLang === 'id' ? 'ID / EN' : 'EN / ID';
+      }
+      updateActiveNavUI();
+      if (!isAdminActive) {
+        renderCurrentRoute();
+        triggerImmediateAutoplayForActiveView();
+      }
+      showToast(currentLang === 'id' ? 'Bahasa: Indonesia (ID)' : 'Language: English (EN)');
+    }
+
+    function setAchievementFilter(subId) {
+      currentAchievementFilter = ACHIEVEMENT_SUBMENUS.some((s) => s.id === subId) ? subId : 'all';
+      renderCurrentRoute();
+      triggerImmediateAutoplayForActiveView();
+    }
 
     function pauseAllBackgroundVideos(shouldPause) {
       const bgVideo = document.getElementById('hero-loop-video');
@@ -1175,11 +1326,20 @@
     }
 
     function updateActiveNavUI() {
+      const langBtn = document.getElementById('lang-toggle-btn');
+      if (langBtn) {
+        langBtn.textContent = currentLang === 'id' ? 'ID / EN' : 'EN / ID';
+      }
+
       document.querySelectorAll('.nav-pill').forEach((btn) => {
+        const catMeta = MENU_CATEGORIES.find((m) => m.id === btn.dataset.nav);
+        if (catMeta) {
+          btn.textContent = getCategoryLabel(catMeta);
+        }
         const isActive = btn.dataset.nav === currentRoute;
         btn.className = isActive
-          ? 'nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition bg-rose-600 text-white shadow-md shadow-rose-950/60'
-          : 'nav-pill px-3 py-1.5 rounded-full text-xs font-semibold transition text-zinc-300 hover:text-white hover:bg-white/10';
+          ? 'nav-pill shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide transition bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-[0_0_20px_rgba(225,29,72,0.45)] ring-1 ring-rose-400/50'
+          : 'nav-pill shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium tracking-wide transition text-zinc-300 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/10';
       });
     }
 
@@ -1192,13 +1352,13 @@
           <button
             type="button"
             onclick="navigateTo('${cat.id}')"
-            class="px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition ${
+            class="px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold transition ${
               active
-                ? 'bg-rose-600 text-white'
+                ? 'bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-md shadow-rose-950/50'
                 : 'bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10'
             }"
           >
-            ${cat.label}
+            ${getCategoryLabel(cat)}
           </button>
         `;
       }).join('');
@@ -1320,8 +1480,9 @@
       if (catEl) catEl.textContent = `${categoryLabel} • ${item.categoryTag || 'Karya'}`;
       if (titleEl) titleEl.textContent = item.title || 'Untitled Karya';
       if (descEl) descEl.textContent = item.description || '';
-      if (durEl) durEl.textContent = item.mediaType === 'image' ? 'Foto / Dokumen' : formatDuration(item.durationSec);
+      if (durEl) durEl.textContent = item.mediaType === 'image' && !isEmbeddableVideoUrl(resolveMediaSrc(item.mediaUrl, item.sourceFileName)) ? 'Foto / Dokumen' : formatDuration(item.durationSec);
 
+      // Preview penuh selalu memprioritaskan link / video utama (bukan thumbnail foto)
       const resolvedSrc = resolveMediaSrc(item.mediaUrl, item.sourceFileName);
       if (!resolvedSrc) {
         container.innerHTML = `
@@ -1329,12 +1490,10 @@
             <p class="font-mono text-xs uppercase tracking-widest text-rose-400">Preview Placeholder</p>
             <p class="font-display text-3xl text-white mt-2">${item.title}</p>
             <p class="text-sm text-zinc-400 max-w-md mx-auto mt-2">
-              Belum ada file media/video terpasang untuk item ini. Masuk ke Admin Studio untuk memasang file atau URL media.
+              Belum ada link atau file video utama terpasang untuk item ini. Masuk ke Admin Studio untuk memasang link preview penuh.
             </p>
           </div>
         `;
-      } else if (item.mediaType === 'image') {
-        container.innerHTML = `<img src="${resolvedSrc}" alt="${item.title}" class="max-h-[60vh] w-auto object-contain mx-auto" />`;
       } else if (isEmbeddableVideoUrl(resolvedSrc)) {
         const embedSrc = convertToEmbedUrl(resolvedSrc);
         container.innerHTML = `
@@ -1342,6 +1501,8 @@
             <iframe src="${embedSrc}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>
           </div>
         `;
+      } else if (item.mediaType === 'image' && /\.(jpg|jpeg|png|webp|gif|bmp|svg)(\?.*)?$/i.test(resolvedSrc)) {
+        container.innerHTML = `<img src="${resolvedSrc}" alt="${item.title}" class="max-h-[60vh] w-auto object-contain mx-auto" />`;
       } else {
         container.innerHTML = `
           <video id="modal-video-player" src="${resolvedSrc}" controls autoplay playsinline class="max-h-[60vh] w-full bg-black"></video>
@@ -1425,29 +1586,30 @@
           <div class="mt-8">
             <div class="flex items-end justify-between mb-6">
               <div>
-                <span class="font-mono text-xs uppercase tracking-widest text-rose-400">Kategori Karya</span>
-                <h2 class="font-display text-3xl sm:text-5xl text-white tracking-wide mt-1">EKSPLORASI PORTOFOLIO</h2>
+                <span class="font-mono text-xs uppercase tracking-widest text-rose-400">${currentLang === 'en' ? 'Portfolio Exploration' : 'Kategori Karya'}</span>
+                <h2 class="font-display text-3xl sm:text-5xl text-white tracking-wide mt-1">${currentLang === 'en' ? 'PORTFOLIO EXPLORATION' : 'EKSPLORASI PORTOFOLIO'}</h2>
               </div>
-              <span class="hidden sm:inline-block font-mono text-xs text-zinc-400">8 Kategori Spesialisasi</span>
+              <span class="hidden sm:inline-block font-mono text-xs text-zinc-400">${currentLang === 'en' ? '8 Specialization Categories' : '8 Kategori Spesialisasi'}</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               ${MENU_CATEGORIES.filter((c) => !['home', 'about', 'contact'].includes(c.id))
                 .map((cat) => {
                   const count = (data.itemsByCategory[cat.id] || []).length;
+                  const catDesc = getCategoryDescription(cat.id);
                   return `
                     <button
                       type="button"
                       onclick="navigateTo('${cat.id}')"
-                      class="group text-left p-5 rounded-3xl bg-charcoal/85 hover:bg-surface/95 backdrop-blur-md border border-white/10 hover:border-rose-500/50 transition-all duration-300 flex flex-col justify-between"
+                      class="group text-left p-5 rounded-3xl bg-charcoal/85 hover:bg-surface/95 backdrop-blur-md border border-white/10 hover:border-rose-500/50 transition-all duration-300 flex flex-col justify-between shadow-lg shadow-black/20"
                     >
                       <div>
                         <div class="flex items-center justify-between gap-2">
-                          <span class="font-mono text-[11px] uppercase tracking-wider text-rose-400">${count} Karya</span>
+                          <span class="font-mono text-[11px] uppercase tracking-wider text-rose-400">${count} ${currentLang === 'en' ? 'Works' : 'Karya'}</span>
                           <span class="text-zinc-500 group-hover:text-rose-400 group-hover:translate-x-1 transition">→</span>
                         </div>
-                        <h3 class="font-display text-2xl sm:text-3xl text-white tracking-wide mt-2">${cat.label}</h3>
-                        <p class="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">${cat.desc || ''}</p>
+                        <h3 class="font-display text-2xl sm:text-3xl text-white tracking-wide mt-2">${getCategoryLabel(cat)}</h3>
+                        <p class="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">${catDesc}</p>
                       </div>
                     </button>
                   `;
@@ -1474,27 +1636,20 @@
                       ? 'bg-gradient-to-b from-rose-950/50 to-charcoal/90 border-rose-500/50 shadow-xl shadow-rose-950/30'
                       : 'bg-charcoal/85 border-white/10 hover:border-white/25'
                   }">
-                    ${
-                      pkg.popular
-                        ? `<span class="self-start mb-3 px-3 py-1 rounded-full bg-rose-600 text-[10px] font-mono uppercase tracking-widest text-white">Paling Diminati</span>`
-                        : `<span class="self-start mb-3 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-widest text-zinc-400">Paket Layanan</span>`
-                    }
-
                     <div>
-                      <h3 class="font-display text-2xl text-white tracking-wide">${pkg.category}</h3>
-                      <div class="mt-2 font-mono text-xl sm:text-2xl font-bold text-rose-400">${pkg.price}</div>
-                      <p class="text-xs font-mono text-zinc-400 mt-1">Estimasi durasi: ${pkg.durationEstimate}</p>
-
-                      <ul class="mt-5 space-y-2.5 text-xs text-zinc-300">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[11px] uppercase tracking-wider text-rose-400">${pkg.durationEstimate || ''}</span>
+                        ${
+                          pkg.popular
+                            ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 font-mono text-[10px] text-rose-200">Populer</span>`
+                            : ''
+                        }
+                      </div>
+                      <h3 class="font-display text-2xl text-white tracking-wide mt-2">${pkg.category || ''}</h3>
+                      <div class="font-display text-3xl text-rose-400 mt-1">${pkg.price || ''}</div>
+                      <ul class="mt-4 space-y-2 text-xs text-zinc-300">
                         ${(pkg.features || [])
-                          .map(
-                            (feat) => `
-                            <li class="flex items-start gap-2">
-                              <span class="text-rose-400 mt-0.5">✓</span>
-                              <span>${feat}</span>
-                            </li>
-                          `
-                          )
+                          .map((feat) => `<li class="flex items-start gap-2"><span class="text-rose-400">•</span><span>${feat}</span></li>`)
                           .join('')}
                       </ul>
                     </div>
@@ -1502,13 +1657,9 @@
                     <button
                       type="button"
                       onclick="navigateTo('contact')"
-                      class="mt-7 w-full py-2.5 rounded-xl text-xs font-semibold transition ${
-                        pkg.popular
-                          ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                          : 'bg-white/10 hover:bg-white/20 text-white'
-                      }"
+                      class="mt-6 w-full py-2.5 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition"
                     >
-                      Pesan / Konsultasi
+                      ${currentLang === 'en' ? 'Book This Package' : 'Pesan Paket Ini'}
                     </button>
                   </div>
                 `
@@ -1524,57 +1675,59 @@
       const about = portfolioData.about || {};
       const models = about.modelPhotos || [];
       return `
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-          <div class="max-w-3xl">
-            <span class="font-mono text-xs uppercase tracking-widest text-rose-400">Profil Kreatif</span>
-            <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-1">ABOUT ME</h1>
-            <h2 class="text-xl sm:text-2xl font-bold text-zinc-100 mt-4">${about.introTitle || 'Halo, Saya Hanz'}</h2>
-            <p class="text-sm sm:text-base text-zinc-300 leading-relaxed mt-3">${about.introBio || ''}</p>
-          </div>
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+          <div class="rounded-3xl bg-charcoal/85 backdrop-blur-md border border-white/10 p-6 sm:p-10">
+            <span class="font-mono text-xs uppercase tracking-widest text-rose-400">Profil Kreator</span>
+            <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-1">
+              ${about.introTitle || 'Halo, Saya Hanz'}
+            </h1>
+            <p class="text-sm sm:text-base text-zinc-300 max-w-3xl mt-3 leading-relaxed">
+              ${about.introBio || ''}
+            </p>
 
-          <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-            ${(about.highlights || [])
-              .map(
-                (hl, idx) => `
-                <div class="p-5 rounded-2xl bg-charcoal/85 backdrop-blur-md border border-white/10">
-                  <span class="font-mono text-xs text-rose-400">0${idx + 1}</span>
-                  <p class="text-sm text-zinc-200 mt-2 leading-relaxed">${hl}</p>
-                </div>
-              `
-              )
-              .join('')}
-          </div>
-
-          <div class="mt-14">
-            <div class="mb-6">
-              <span class="font-mono text-xs uppercase tracking-widest text-sky-400">Visual Showcase</span>
-              <h2 class="font-display text-3xl sm:text-5xl text-white tracking-wide mt-1">GALERI MODEL &amp; DOKUMENTASI</h2>
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${(about.highlights || [])
+                .map(
+                  (hl) => `
+                  <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                    • ${hl}
+                  </div>
+                `
+                )
+                .join('')}
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              ${models
-                .map((m) => {
-                  const src = resolveMediaSrc(m.mediaUrl, m.sourceFileName);
-                  return `
-                    <div class="rounded-3xl bg-charcoal/85 border border-white/10 overflow-hidden flex flex-col">
-                      <div class="aspect-[4/5] bg-zinc-950 flex items-center justify-center overflow-hidden">
-                        ${
-                          src
-                            ? `<img src="${src}" alt="${m.label}" class="w-full h-full object-cover" />`
-                            : `<div class="p-6 text-center">
-                                <span class="font-mono text-[11px] uppercase tracking-widest text-zinc-500">${m.label}</span>
-                                <p class="text-xs text-zinc-400 mt-2">${m.caption || ''}</p>
-                              </div>`
-                        }
+            <div class="mt-10">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display text-3xl text-white tracking-wide">GALERI FOTO MODEL &amp; SESI PRODUKSI</h2>
+                <span class="font-mono text-xs text-zinc-400">${models.length} Slot</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                ${models
+                  .map((m) => {
+                    const mSrc = resolveMediaSrc(m.mediaUrl, m.sourceFileName);
+                    return `
+                      <div class="rounded-2xl bg-obsidian/80 border border-white/10 overflow-hidden">
+                        <div class="aspect-[3/4] bg-zinc-950 flex items-center justify-center overflow-hidden">
+                          ${
+                            mSrc
+                              ? `<img src="${mSrc}" alt="${m.label}" class="w-full h-full object-cover" />`
+                              : `<div class="p-4 text-center">
+                                  <span class="font-mono text-[11px] text-rose-400">${m.label}</span>
+                                  <p class="text-xs text-zinc-500 mt-1">${m.caption}</p>
+                                </div>`
+                          }
+                        </div>
+                        <div class="p-3.5">
+                          <div class="text-xs font-semibold text-white">${m.label}</div>
+                          <div class="text-[11px] text-zinc-400 mt-0.5">${m.caption}</div>
+                        </div>
                       </div>
-                      <div class="p-4">
-                        <div class="font-mono text-xs text-rose-400">${m.label}</div>
-                        <p class="text-xs text-zinc-300 mt-1">${m.caption || ''}</p>
-                      </div>
-                    </div>
-                  `;
-                })
-                .join('')}
+                    `;
+                  })
+                  .join('')}
+              </div>
             </div>
           </div>
         </section>
@@ -1582,174 +1735,1108 @@
     }
 
     function renderCategoryView(categoryId) {
-      const catMeta = MENU_CATEGORIES.find((c) => c.id === categoryId) || { id: categoryId, label: categoryId, desc: '' };
-      const items = portfolioData.itemsByCategory[categoryId] || [];
+      const catMeta = MENU_CATEGORIES.find((m) => m.id === categoryId) || { id: categoryId, label: categoryId, desc: '' };
+      const displayLabel = getCategoryLabel(catMeta);
+      const rawItems = portfolioData.itemsByCategory[categoryId] || [];
+      const items = categoryId === 'achievements' && currentAchievementFilter !== 'all'
+        ? rawItems.filter(
+            (it) => normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title) === currentAchievementFilter
+          )
+        : rawItems;
+      const catDescription = getCategoryDescription(categoryId);
+
+      const renderExperienceFlowchart = (expList) => {
+        if (!expList || expList.length === 0) {
+          return `
+            <div class="rounded-3xl bg-charcoal/80 border border-white/10 p-8 text-center font-mono text-xs text-zinc-400">
+              ${currentLang === 'en' ? 'No experience entries yet.' : 'Belum ada data experience.'}
+            </div>
+          `;
+        }
+        return `
+          <div class="max-w-2xl mx-auto py-4 px-4 font-mono text-center">
+            ${expList
+              .map((expItem, idx) => {
+                const isLast = idx === expList.length - 1;
+                const detailText = expItem.description ? ` — ${expItem.description}` : '';
+                const tagText = expItem.categoryTag ? ` [${expItem.categoryTag}]` : '';
+                return `
+                  <div class="flex flex-col items-center">
+                    <div class="text-sm sm:text-base text-white tracking-wide leading-relaxed">
+                      <span class="text-rose-400 font-semibold">${expItem.title}</span>${detailText}<span class="text-zinc-500 text-xs">${tagText}</span>
+                    </div>
+                    ${
+                      !isLast
+                        ? `<div class="my-1.5 text-zinc-400 select-none leading-none text-sm">
+                            <div>|</div>
+                            <div>|</div>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      };
+
+      const renderAchievementCardsGrid = (cardList, sectionPrefix) => {
+        if (!cardList || cardList.length === 0) {
+          return `
+            <div class="rounded-3xl bg-charcoal/80 border border-white/10 p-8 text-center font-mono text-xs text-zinc-400">
+              ${currentLang === 'en' ? 'No items in this section yet.' : 'Belum ada data di bagian ini.'}
+            </div>
+          `;
+        }
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${cardList
+              .map((item, idx) => {
+                const src = resolveMediaSrc(item.mediaUrl, item.sourceFileName);
+                const thumbSrc = resolveMediaSrc(item.thumbnailUrl, item.thumbnailFileName);
+                const vidId = `cat-vid-${categoryId}-${sectionPrefix}-${idx}`;
+                const hasThumbnail = Boolean(thumbSrc);
+                const isEmbed = isEmbeddableVideoUrl(src);
+                const isVid = !hasThumbnail && !isEmbed && item.mediaType !== 'image' && Boolean(src);
+                const safeItemJson = encodeURIComponent(JSON.stringify(item));
+                const subBadge = normalizeAchievementSubcategory(item.achievementType, item.categoryTag, item.title).toUpperCase();
+
+                return `
+                  <article class="rounded-3xl bg-charcoal/90 backdrop-blur-md border border-white/10 hover:border-rose-500/40 overflow-hidden flex flex-col justify-between transition group">
+                    <div>
+                      <div
+                        data-media-box="true"
+                        onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${displayLabel}')"
+                        class="relative aspect-video bg-zinc-950 flex items-center justify-center overflow-hidden cursor-pointer"
+                      >
+                        ${
+                          hasThumbnail
+                            ? `<img src="${thumbSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                               <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-center justify-center">
+                                 <span class="px-3.5 py-2 rounded-full bg-black/75 border border-white/20 text-xs font-mono text-white group-hover:bg-rose-600 group-hover:border-rose-500 transition">
+                                   ▶ ${currentLang === 'en' ? 'Full Preview' : 'Preview Penuh'}
+                                 </span>
+                               </div>`
+                            : src
+                            ? isEmbed
+                              ? `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-zinc-900 to-black">
+                                  <span class="px-3 py-1 rounded-full bg-rose-600/20 border border-rose-500/40 font-mono text-[11px] text-rose-300">Embed Video</span>
+                                  <p class="font-display text-2xl text-white mt-3">${item.title}</p>
+                                  <span class="mt-3 text-xs font-mono text-sky-300 underline">${currentLang === 'en' ? 'Click to Play' : 'Klik untuk Putar'}</span>
+                                </div>`
+                              : isVid
+                              ? `<video
+                                  id="${vidId}"
+                                  src="${src}"
+                                  loop
+                                  muted
+                                  playsinline
+                                  preload="metadata"
+                                  onmouseenter="this.play().catch(() => {})"
+                                  onmouseleave="this.pause()"
+                                  class="w-full h-full object-cover"
+                                ></video>`
+                              : `<img src="${src}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
+                            : `<div class="p-6 text-center">
+                                <span class="font-mono text-[11px] uppercase tracking-widest text-rose-400">${subBadge}</span>
+                                <p class="font-display text-2xl text-white mt-2">${item.title}</p>
+                                <p class="text-[11px] text-zinc-500 mt-1">${currentLang === 'en' ? 'Click to open preview / set in Admin' : 'Klik untuk melihat detail / pasang media di Admin'}</p>
+                              </div>`
+                        }
+
+                        <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur text-[11px] font-mono text-zinc-200 border border-white/10">
+                          ${subBadge}
+                        </div>
+
+                        <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+                          ${
+                            isVid
+                              ? `<button
+                                  type="button"
+                                  onclick="toggleCardVideoSound(event, '${vidId}', this)"
+                                  class="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-[11px] font-mono text-white border border-white/15 transition"
+                                >🔇 Mute</button>`
+                              : ''
+                          }
+                          <span class="px-2.5 py-1 rounded-lg bg-black/75 text-[11px] font-mono text-sky-300 border border-white/10">
+                            ${item.durationSec > 0 ? formatDuration(item.durationSec) : (hasThumbnail || isEmbed ? 'Video' : 'Foto')}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="p-5">
+                        <h3 class="font-display text-2xl text-white tracking-wide">${item.title}</h3>
+                        <p class="text-xs text-zinc-300 mt-1.5 leading-relaxed">${item.description || ''}</p>
+                      </div>
+                    </div>
+
+                    <div class="px-5 pb-5">
+                      <button
+                        type="button"
+                        onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${displayLabel}')"
+                        class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition"
+                      >
+                        ${currentLang === 'en' ? 'Open Full Preview' : 'Buka Preview Penuh'}
+                      </button>
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      };
+
+      const awardItems = rawItems.filter(
+        (it) => normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title) === 'award'
+      );
+      const credItems = rawItems.filter(
+        (it) => normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title) === 'credentials'
+      );
+      const expItems = rawItems.filter(
+        (it) => normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title) === 'experience'
+      );
+
+      let bodySectionHtml = '';
+      if (categoryId === 'achievements' && currentAchievementFilter === 'all') {
+        bodySectionHtml = `
+          <div class="space-y-14">
+            <div>
+              <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
+                <h2 class="font-display text-3xl sm:text-4xl text-white tracking-wide">AWARD</h2>
+                <span class="font-mono text-xs text-rose-400">${awardItems.length} Item</span>
+              </div>
+              ${renderAchievementCardsGrid(awardItems, 'award')}
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
+                <h2 class="font-display text-3xl sm:text-4xl text-white tracking-wide">CREDENTIALS</h2>
+                <span class="font-mono text-xs text-sky-400">${credItems.length} Item</span>
+              </div>
+              ${renderAchievementCardsGrid(credItems, 'cred')}
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
+                <h2 class="font-display text-3xl sm:text-4xl text-white tracking-wide">EXPERIENCE</h2>
+                <span class="font-mono text-xs text-emerald-400">Track Record Flow</span>
+              </div>
+              ${renderExperienceFlowchart(expItems)}
+            </div>
+          </div>
+        `;
+      } else if (categoryId === 'achievements' && currentAchievementFilter === 'experience') {
+        bodySectionHtml = renderExperienceFlowchart(items);
+      } else if (items.length === 0) {
+        bodySectionHtml = `
+          <div class="rounded-3xl bg-charcoal/80 border border-white/10 p-12 text-center">
+            <p class="font-display text-3xl text-white">${currentLang === 'en' ? 'NO ITEMS IN THIS SECTION YET' : 'BELUM ADA KARYA DI KATEGORI INI'}</p>
+            <p class="text-xs text-zinc-400 mt-2">${currentLang === 'en' ? 'Open Admin Studio to add new content.' : 'Masuk ke Admin Studio untuk menambahkan video atau dokumentasi baru.'}</p>
+          </div>
+        `;
+      } else {
+        bodySectionHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${items
+              .map((item, idx) => {
+                const src = resolveMediaSrc(item.mediaUrl, item.sourceFileName);
+                const thumbSrc = resolveMediaSrc(item.thumbnailUrl, item.thumbnailFileName);
+                const vidId = `cat-vid-${categoryId}-${idx}`;
+                const hasThumbnail = Boolean(thumbSrc);
+                const isEmbed = isEmbeddableVideoUrl(src);
+                const isVid = !hasThumbnail && !isEmbed && item.mediaType !== 'image' && Boolean(src);
+                const safeItemJson = encodeURIComponent(JSON.stringify(item));
+                const subBadge = categoryId === 'achievements'
+                  ? normalizeAchievementSubcategory(item.achievementType, item.categoryTag, item.title).toUpperCase()
+                  : (item.categoryTag || displayLabel);
+
+                return `
+                  <article class="rounded-3xl bg-charcoal/90 backdrop-blur-md border border-white/10 hover:border-rose-500/40 overflow-hidden flex flex-col justify-between transition group">
+                    <div>
+                      <div
+                        data-media-box="true"
+                        onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${displayLabel}')"
+                        class="relative aspect-video bg-zinc-950 flex items-center justify-center overflow-hidden cursor-pointer"
+                      >
+                        ${
+                          hasThumbnail
+                            ? `<img src="${thumbSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                               <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-center justify-center">
+                                 <span class="px-3.5 py-2 rounded-full bg-black/75 border border-white/20 text-xs font-mono text-white group-hover:bg-rose-600 group-hover:border-rose-500 transition">
+                                   ▶ ${currentLang === 'en' ? 'Full Preview' : 'Preview Penuh'}
+                                 </span>
+                               </div>`
+                            : src
+                            ? isEmbed
+                              ? `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-zinc-900 to-black">
+                                  <span class="px-3 py-1 rounded-full bg-rose-600/20 border border-rose-500/40 font-mono text-[11px] text-rose-300">Embed Video</span>
+                                  <p class="font-display text-2xl text-white mt-3">${item.title}</p>
+                                  <span class="mt-3 text-xs font-mono text-sky-300 underline">${currentLang === 'en' ? 'Click to Play' : 'Klik untuk Putar'}</span>
+                                </div>`
+                              : isVid
+                              ? `<video
+                                  id="${vidId}"
+                                  src="${src}"
+                                  loop
+                                  muted
+                                  playsinline
+                                  preload="metadata"
+                                  onmouseenter="this.play().catch(() => {})"
+                                  onmouseleave="this.pause()"
+                                  class="w-full h-full object-cover"
+                                ></video>`
+                              : `<img src="${src}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
+                            : `<div class="p-6 text-center">
+                                <span class="font-mono text-[11px] uppercase tracking-widest text-rose-400">${subBadge}</span>
+                                <p class="font-display text-2xl text-white mt-2">${item.title}</p>
+                                <p class="text-[11px] text-zinc-500 mt-1">${currentLang === 'en' ? 'Click to open preview / set in Admin' : 'Klik untuk melihat detail / pasang media di Admin'}</p>
+                              </div>`
+                        }
+
+                        <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur text-[11px] font-mono text-zinc-200 border border-white/10">
+                          ${subBadge}
+                        </div>
+
+                        <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+                          ${
+                            isVid
+                              ? `<button
+                                  type="button"
+                                  onclick="toggleCardVideoSound(event, '${vidId}', this)"
+                                  class="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-[11px] font-mono text-white border border-white/15 transition"
+                                >🔇 Mute</button>`
+                              : ''
+                          }
+                          <span class="px-2.5 py-1 rounded-lg bg-black/75 text-[11px] font-mono text-sky-300 border border-white/10">
+                            ${item.durationSec > 0 ? formatDuration(item.durationSec) : (hasThumbnail || isEmbed ? 'Video' : 'Foto')}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="p-5">
+                        <h2 class="font-display text-2xl text-white tracking-wide">${item.title}</h2>
+                        <p class="text-xs text-zinc-300 mt-1.5 leading-relaxed">${item.description || ''}</p>
+                      </div>
+                    </div>
+
+                    <div class="px-5 pb-5">
+                      <button
+                        type="button"
+                        onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${displayLabel}')"
+                        class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition"
+                      >
+                        ${currentLang === 'en' ? 'Open Full Preview' : 'Buka Preview Penuh'}
+                      </button>
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
 
       return `
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <div>
-              <button
-                type="button"
-                onclick="navigateTo('home')"
-                class="text-xs font-mono text-zinc-400 hover:text-rose-400 transition mb-2 inline-block"
-              >
-                ← Kembali ke Home
-              </button>
-              <span class="block font-mono text-xs uppercase tracking-widest text-rose-400">Kategori Portofolio</span>
-              <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-0.5">${catMeta.label}</h1>
-              <p class="text-sm text-zinc-300 max-w-2xl mt-2">${catMeta.desc || ''}</p>
-            </div>
-            <div class="font-mono text-xs text-zinc-400 bg-white/5 border border-white/10 px-4 py-2 rounded-full self-start md:self-auto">
-              Total: ${items.length} Item
-            </div>
+          <div class="mb-8">
+            <span class="font-mono text-xs uppercase tracking-widest text-rose-400">${currentLang === 'en' ? 'Portfolio Category' : 'Kategori Portofolio'}</span>
+            <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-1">${displayLabel.toUpperCase()}</h1>
+            <p class="text-sm text-zinc-300 max-w-2xl mt-2 leading-relaxed">${catDescription}</p>
+
+            ${
+              categoryId === 'achievements'
+                ? `<div class="mt-5 flex flex-wrap items-center gap-2">
+                    ${ACHIEVEMENT_SUBMENUS.map((sub) => {
+                      const active = currentAchievementFilter === sub.id;
+                      const label = currentLang === 'en' ? sub.labelEn : sub.label;
+                      return `
+                        <button
+                          type="button"
+                          onclick="setAchievementFilter('${sub.id}')"
+                          class="px-4 py-2 rounded-full text-xs font-mono font-semibold transition ${
+                            active
+                              ? 'bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-md shadow-rose-950/50'
+                              : 'bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10'
+                          }"
+                        >
+                          ${label}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>`
+                : ''
+            }
           </div>
 
-          ${
-            items.length === 0
-              ? `<div class="rounded-3xl bg-charcoal/80 border border-white/10 p-12 text-center">
-                  <p class="font-display text-3xl text-white">BELUM ADA KARYA DI KATEGORI INI</p>
-                  <p class="text-xs text-zinc-400 mt-2">Masuk ke Admin Studio untuk menambahkan video atau dokumentasi baru.</p>
-                </div>`
-              : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  ${items
-                    .map((item, idx) => {
-                      const src = resolveMediaSrc(item.mediaUrl, item.sourceFileName);
-                      const vidId = `cat-vid-${categoryId}-${idx}`;
-                      const isVid = item.mediaType !== 'image';
-                      const safeItemJson = encodeURIComponent(JSON.stringify(item));
-
-                      return `
-                        <article class="rounded-3xl bg-charcoal/90 backdrop-blur-md border border-white/10 hover:border-rose-500/40 overflow-hidden flex flex-col justify-between transition group">
-                          <div>
-                            <div
-                              data-media-box="true"
-                              onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${catMeta.label}')"
-                              class="relative aspect-video bg-zinc-950 flex items-center justify-center overflow-hidden cursor-pointer"
-                            >
-                              ${
-                                src
-                                  ? isVid
-                                    ? isEmbeddableVideoUrl(src)
-                                      ? `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-zinc-900 to-black">
-                                          <span class="px-3 py-1 rounded-full bg-rose-600/20 border border-rose-500/40 font-mono text-[11px] text-rose-300">Embed Video</span>
-                                          <p class="font-display text-2xl text-white mt-3">${item.title}</p>
-                                          <span class="mt-3 text-xs font-mono text-sky-300 underline">Klik untuk Putar</span>
-                                        </div>`
-                                      : `<video
-                                          id="${vidId}"
-                                          src="${src}"
-                                          loop
-                                          muted
-                                          playsinline
-                                          preload="metadata"
-                                          onmouseenter="this.play().catch(() => {})"
-                                          onmouseleave="this.pause()"
-                                          class="w-full h-full object-cover"
-                                        ></video>`
-                                    : `<img src="${src}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
-                                  : `<div class="p-6 text-center">
-                                      <span class="font-mono text-[11px] uppercase tracking-widest text-rose-400">${item.categoryTag || catMeta.label}</span>
-                                      <p class="font-display text-2xl text-white mt-2">${item.title}</p>
-                                      <p class="text-[11px] text-zinc-500 mt-1">Klik untuk melihat detail / pasang media di Admin</p>
-                                    </div>`
-                              }
-
-                              <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur text-[11px] font-mono text-zinc-200 border border-white/10">
-                                ${item.categoryTag || catMeta.label}
-                              </div>
-
-                              <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
-                                ${
-                                  isVid && src && !isEmbeddableVideoUrl(src)
-                                    ? `<button
-                                        type="button"
-                                        onclick="toggleCardVideoSound(event, '${vidId}', this)"
-                                        class="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-[11px] font-mono text-white border border-white/15 transition"
-                                      >🔇 Mute</button>`
-                                    : ''
-                                }
-                                <span class="px-2.5 py-1 rounded-lg bg-black/75 text-[11px] font-mono text-sky-300 border border-white/10">
-                                  ${isVid ? formatDuration(item.durationSec) : 'Foto'}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div class="p-5">
-                              <h2 class="font-display text-2xl text-white tracking-wide">${item.title}</h2>
-                              <p class="text-xs text-zinc-300 mt-1.5 leading-relaxed">${item.description || ''}</p>
-                            </div>
-                          </div>
-
-                          <div class="px-5 pb-5">
-                            <button
-                              type="button"
-                              onclick="openMediaPreviewModal(JSON.parse(decodeURIComponent('${safeItemJson}')), '${catMeta.label}')"
-                              class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition"
-                            >
-                              Buka Preview Penuh
-                            </button>
-                          </div>
-                        </article>
-                      `;
-                    })
-                    .join('')}
-                </div>`
-          }
+          ${bodySectionHtml}
         </section>
       `;
     }
 
     function renderContactView() {
-      const c = portfolioData.contact || {};
+      const contact = portfolioData.contact || {};
+      const waNumber = String(contact.whatsapp || '').replace(/[^0-9]/g, '');
+      const waHref = waNumber ? `https://wa.me/${waNumber}` : '#';
+      const mailHref = contact.email ? `mailto:${contact.email}` : '#';
+      const igUrl = contact.instagram || 'https://www.instagram.com/hanz_edtz14/';
+      const ttUrl = contact.tiktokCinematography || contact.tiktokAffiliate || 'https://www.tiktok.com/@hanz.editz12';
+      const ytUrl = contact.youtube || 'https://www.youtube.com/@hanz_edtz14';
+      const pricePackages = portfolioData.priceList || [];
+
       return `
         <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-          <span class="font-mono text-xs uppercase tracking-widest text-rose-400">Kolaborasi &amp; Booking</span>
-          <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-1">CONTACT PERSON</h1>
-          <p class="text-sm text-zinc-300 max-w-xl mt-2">
-            Hubungi langsung untuk kebutuhan editing video, sinematografi, after movie, maupun produksi film pendek.
-          </p>
+          <div class="rounded-3xl bg-charcoal/90 backdrop-blur-md border border-white/10 p-6 sm:p-10 space-y-10">
+            <div>
+              <span class="font-mono text-xs uppercase tracking-widest text-rose-400">
+                ${currentLang === 'en' ? 'Get In Touch' : 'Hubungi Saya'}
+              </span>
+              <h1 class="font-display text-5xl sm:text-7xl text-white tracking-wide mt-1">
+                ${currentLang === 'en' ? 'CONTACT PERSON' : 'KONTAK & KOLABORASI'}
+              </h1>
+              <p class="text-sm text-zinc-300 mt-2 max-w-2xl">
+                ${currentLang === 'en'
+                  ? 'Reach out for editing commissions, cinematography shoots, after movies, or short film collaborations.'
+                  : 'Silakan hubungi untuk kebutuhan editing, sinematografi, after movie, maupun kolaborasi produksi film.'}
+              </p>
 
-          <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="p-6 rounded-3xl bg-charcoal/85 border border-white/10 space-y-4">
-              <div class="font-mono text-xs uppercase tracking-widest text-sky-400">Kontak Langsung</div>
-              <div>
-                <div class="text-xs text-zinc-400">WhatsApp</div>
-                <div class="font-mono text-base text-white mt-0.5">${c.whatsapp || '-'}</div>
+              <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                  <div class="font-mono text-[11px] uppercase text-emerald-400">WhatsApp</div>
+                  <div class="text-white font-semibold mt-1">${contact.whatsapp || '-'}</div>
+                </a>
+                <a href="${mailHref}" class="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                  <div class="font-mono text-[11px] uppercase text-sky-400">Email</div>
+                  <div class="text-white font-semibold mt-1 break-all">${contact.email || '-'}</div>
+                </a>
               </div>
-              <div>
-                <div class="text-xs text-zinc-400">Email</div>
-                <div class="font-mono text-sm text-white mt-0.5">${c.email || '-'}</div>
-              </div>
-              <div class="pt-2 flex flex-wrap gap-2">
-                ${
-                  c.whatsapp
-                    ? `<a href="https://wa.me/${String(c.whatsapp).replace(/\D/g, '').replace(/^0/, '62')}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Chat WhatsApp</a>`
-                    : ''
-                }
-                ${
-                  c.email
-                    ? `<a href="mailto:${c.email}" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">Kirim Email</a>`
-                    : ''
-                }
+
+              <div class="mt-5 flex flex-wrap items-center gap-3">
+                <a
+                  href="${igUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram"
+                  class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-600/25 via-rose-600/25 to-amber-500/25 hover:from-fuchsia-600/45 hover:to-amber-500/45 border border-white/15 flex items-center justify-center text-white transition"
+                >
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
+                </a>
+
+                <a
+                  href="${ttUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok"
+                  title="TikTok"
+                  class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white transition"
+                >
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"></path>
+                  </svg>
+                </a>
+
+                <a
+                  href="${ytUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  title="YouTube"
+                  class="w-12 h-12 rounded-2xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 flex items-center justify-center text-red-400 hover:text-red-300 transition"
+                >
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path>
+                  </svg>
+                </a>
               </div>
             </div>
 
-            <div class="p-6 rounded-3xl bg-charcoal/85 border border-white/10 space-y-3">
-              <div class="font-mono text-xs uppercase tracking-widest text-rose-400">Media Sosial &amp; Portofolio</div>
-              <a href="${c.instagram || '#'}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white transition">
-                Instagram — @hanz_edtz14 →
-              </a>
-              <a href="${c.tiktokAffiliate || '#'}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white transition">
-                TikTok Affiliate — @hanz_edtz21 →
-              </a>
-              <a href="${c.tiktokCinematography || '#'}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white transition">
-                TikTok Cinematography — @hanz.editz12 →
-              </a>
+            <div class="pt-8 border-t border-white/10">
+              <span class="font-mono text-xs uppercase tracking-widest text-emerald-400">
+                ${currentLang === 'en' ? 'Customer Order Request' : 'Keperluan Customer / Order'}
+              </span>
+              <h2 class="font-display text-3xl sm:text-5xl text-white tracking-wide mt-1">
+                ${currentLang === 'en' ? 'AUTO WHATSAPP ORDER CONCEPT' : 'FORM ORDER OTOMATIS KE WHATSAPP'}
+              </h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1.5">
+                ${currentLang === 'en'
+                  ? 'Fill in your project concept below to automatically format and open your WhatsApp chat.'
+                  : 'Isi konsep pesanan di bawah ini agar teks chat WhatsApp otomatis tersusun rapi sesuai permintaan kamu.'}
+              </p>
+
+              <form onsubmit="submitCustomerOrderToWhatsApp(event)" class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="order-customer-name" class="block text-xs font-mono uppercase text-zinc-300 mb-1.5">
+                    ${currentLang === 'en' ? 'Your Name' : 'Nama Customer'}
+                  </label>
+                  <input
+                    id="order-customer-name"
+                    type="text"
+                    required
+                    placeholder="${currentLang === 'en' ? 'Enter your name...' : 'Masukkan nama kamu...'}"
+                    class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="order-service-type" class="block text-xs font-mono uppercase text-zinc-300 mb-1.5">
+                    ${currentLang === 'en' ? 'Service / Package' : 'Jenis Layanan / Paket'}
+                  </label>
+                  <select
+                    id="order-service-type"
+                    class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    ${pricePackages
+                      .map((p) => `<option value="${(p.category || '').replace(/"/g, '&quot;')}">${p.category} (${p.price})</option>`)
+                      .join('')}
+                    <option value="Custom Project / Film">Custom Project / Film</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="order-concept-style" class="block text-xs font-mono uppercase text-zinc-300 mb-1.5">
+                    ${currentLang === 'en' ? 'Visual Concept / Vibe' : 'Konsep / Nuansa Visual'}
+                  </label>
+                  <input
+                    id="order-concept-style"
+                    type="text"
+                    required
+                    placeholder="${currentLang === 'en' ? 'e.g. Cinematic moody, fast flow, emotional...' : 'Contoh: Sinematik moody, flow cepat, emosional...'}"
+                    class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="order-deadline" class="block text-xs font-mono uppercase text-zinc-300 mb-1.5">
+                    ${currentLang === 'en' ? 'Target Duration / Deadline' : 'Target Durasi / Deadline'}
+                  </label>
+                  <input
+                    id="order-deadline"
+                    type="text"
+                    placeholder="${currentLang === 'en' ? 'e.g. 60s, deadline Friday...' : 'Contoh: 45-60 detik, deadline Jumat...'}"
+                    class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div class="md:col-span-2">
+                  <label for="order-concept-notes" class="block text-xs font-mono uppercase text-zinc-300 mb-1.5">
+                    ${currentLang === 'en' ? 'Concept Details & References' : 'Detail Konsep, Referensi & Catatan'}
+                  </label>
+                  <textarea
+                    id="order-concept-notes"
+                    rows="3"
+                    required
+                    placeholder="${currentLang === 'en' ? 'Explain your story, audio/music vibe, reference links, or specific requests...' : 'Jelaskan konsep cerita, nuansa musik/audio, referensi video, atau permintaan khusus...'}"
+                    class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  ></textarea>
+                </div>
+
+                <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-xs font-mono text-zinc-400">
+                    ${currentLang === 'en' ? 'Target WA:' : 'Tujuan WA:'} <strong class="text-emerald-400">${contact.whatsapp || '-'}</strong>
+                  </span>
+                  <button
+                    type="submit"
+                    class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-emerald-950/50 transition"
+                  >
+                    ${currentLang === 'en' ? 'Send Order to WhatsApp →' : 'Kirim Konsep Order ke WhatsApp →'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </section>
       `;
+    }
+
+    function submitCustomerOrderToWhatsApp(event) {
+      event.preventDefault();
+      const rawWa = portfolioData.contact?.whatsapp || '083870970154';
+      let waDigits = String(rawWa).replace(/[^0-9]/g, '');
+      if (waDigits.startsWith('0')) {
+        waDigits = `62${waDigits.slice(1)}`;
+      }
+      if (!waDigits) {
+        showToast('Nomor WhatsApp belum diatur.');
+        return;
+      }
+
+      const customerName = (document.getElementById('order-customer-name')?.value || '').trim();
+      const serviceType = (document.getElementById('order-service-type')?.value || '').trim();
+      const conceptStyle = (document.getElementById('order-concept-style')?.value || '').trim();
+      const deadline = (document.getElementById('order-deadline')?.value || '').trim() || '-';
+      const conceptNotes = (document.getElementById('order-concept-notes')?.value || '').trim();
+
+      const messageText = [
+        'Halo Hanz Edtz, saya ingin konsultasi / order project:',
+        `• Nama: ${customerName}`,
+        `• Layanan / Paket: ${serviceType}`,
+        `• Konsep / Nuansa: ${conceptStyle}`,
+        `• Durasi / Deadline: ${deadline}`,
+        `• Detail Konsep: ${conceptNotes}`,
+      ].join('\n');
+
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(messageText)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast('Pesan order disusun dan membuka WhatsApp.');
+    }
+
+    function renderAdminStudio() {
+      const mainEl = document.getElementById('main-content');
+      if (!mainEl) return;
+
+      const data = portfolioData;
+      const cloudLabel = window.__cloudStatusLabel || 'Firestore: Siap';
+      const workCategories = MENU_CATEGORIES.filter((c) => !['home', 'about', 'contact'].includes(c.id));
+      const activeWorkCat = workCategories.some((c) => c.id === adminActiveTab) ? adminActiveTab : 'achievements';
+
+      const renderGeneralTab = () => `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Nama Brand / Studio</label>
+              <input id="adm-brand-name" type="text" value="${(data.brandName || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Video Background (.mp4)</label>
+              <input id="adm-bg-video" type="text" value="${(data.backgroundVideoSrc || DEFAULT_BG_VIDEO_SRC).replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white font-mono focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Hero Tagline</label>
+              <input id="adm-hero-tagline" type="text" value="${(data.heroTagline || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Hero Subtext</label>
+              <input id="adm-hero-subtext" type="text" value="${(data.heroSubtext || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">WhatsApp</label>
+              <input id="adm-contact-wa" type="text" value="${(data.contact?.whatsapp || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Email</label>
+              <input id="adm-contact-email" type="text" value="${(data.contact?.email || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Instagram URL</label>
+              <input id="adm-contact-ig" type="text" value="${(data.contact?.instagram || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">TikTok Cinematography</label>
+              <input id="adm-contact-tt-cine" type="text" value="${(data.contact?.tiktokCinematography || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">TikTok Affiliate</label>
+              <input id="adm-contact-tt-aff" type="text" value="${(data.contact?.tiktokAffiliate || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">YouTube Channel URL</label>
+              <input id="adm-contact-yt" type="text" value="${(data.contact?.youtube || 'https://www.youtube.com/@hanz_edtz14').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <button type="button" onclick="saveGeneralAndContactSettings()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-xs font-semibold text-white transition">
+            Simpan Pengaturan Umum &amp; Kontak
+          </button>
+
+          <div class="pt-6 border-t border-white/10 space-y-3">
+            <label for="admin-cat-desc-select" class="block text-xs font-mono uppercase tracking-wider text-zinc-300">
+              Edit Deskripsi Kategori Eksplorasi Portofolio
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select
+                id="admin-cat-desc-select"
+                onchange="onAdminSelectCategoryDesc(this.value)"
+                class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white focus:outline-none focus:border-rose-500"
+              >
+                ${workCategories.map((c) => `<option value="${c.id}">${c.label}</option>`).join('')}
+              </select>
+              <input
+                id="admin-cat-desc-input"
+                type="text"
+                placeholder="Tulis deskripsi kategori..."
+                class="sm:col-span-2 px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white focus:outline-none focus:border-rose-500"
+              />
+            </div>
+            <button
+              type="button"
+              onclick="saveSingleCategoryDescription()"
+              class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition"
+            >
+              Simpan Deskripsi Kategori
+            </button>
+          </div>
+        </div>
+      `;
+
+      const renderPriceTab = () => `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-2xl text-white tracking-wide">DAFTAR PAKET PRICE LIST</h2>
+            <button type="button" onclick="addPricePackageRow()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-semibold text-white transition">
+              + Tambah Paket
+            </button>
+          </div>
+
+          <div id="admin-price-list-editor" class="space-y-4">
+            ${(data.priceList || [])
+              .map(
+                (pkg, idx) => `
+                <div class="p-4 rounded-2xl bg-obsidian/90 border border-white/10 space-y-3" data-price-idx="${idx}">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" data-pkg-field="category" value="${(pkg.category || '').replace(/"/g, '&quot;')}" placeholder="Nama Paket" class="px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                    <input type="text" data-pkg-field="price" value="${(pkg.price || '').replace(/"/g, '&quot;')}" placeholder="Harga (misal: Mulai Rp 75.000)" class="px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                    <input type="text" data-pkg-field="durationEstimate" value="${(pkg.durationEstimate || '').replace(/"/g, '&quot;')}" placeholder="Estimasi Durasi" class="px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                  </div>
+                  <input type="text" data-pkg-field="features" value="${((pkg.features || []).join(' | ')).replace(/"/g, '&quot;')}" placeholder="Fitur (pisahkan dengan tanda | )" class="w-full px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                  <div class="flex items-center justify-between">
+                    <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                      <input type="checkbox" data-pkg-field="popular" ${pkg.popular ? 'checked' : ''} class="rounded accent-rose-600" />
+                      <span>Tandai Paling Diminati / Populer</span>
+                    </label>
+                    <button type="button" onclick="removePricePackageRow(${idx})" class="px-3 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-[11px] font-mono text-rose-200 hover:text-white transition">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+
+          <button type="button" onclick="savePriceListChanges()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-xs font-semibold text-white transition">
+            Simpan Price List
+          </button>
+        </div>
+      `;
+
+      const renderAboutTab = () => `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Judul Intro About Me</label>
+              <input id="adm-about-title" type="text" value="${(data.about?.introTitle || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Highlights (pisahkan dengan | )</label>
+              <input id="adm-about-highlights" type="text" value="${((data.about?.highlights || []).join(' | ')).replace(/"/g, '&quot;')}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Biografi Singkat</label>
+            <textarea id="adm-about-bio" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white">${data.about?.introBio || ''}</textarea>
+          </div>
+
+          <div class="space-y-3 pt-3 border-t border-white/10">
+            <div class="text-xs font-mono uppercase text-zinc-300">Foto Model / Galeri About Me</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${(data.about?.modelPhotos || [])
+                .map(
+                  (m, idx) => `
+                  <div class="p-4 rounded-2xl bg-obsidian/90 border border-white/10 space-y-2">
+                    <div class="text-xs font-semibold text-white">${m.label || `Foto ${idx + 1}`}</div>
+                    <input type="text" id="adm-model-url-${idx}" value="${(m.mediaUrl || '').replace(/"/g, '&quot;')}" placeholder="Path / URL foto (misal: model1.jpg)" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white font-mono" />
+                    <input type="text" id="adm-model-cap-${idx}" value="${(m.caption || '').replace(/"/g, '&quot;')}" placeholder="Keterangan foto" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <button type="button" onclick="saveAboutChanges()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-xs font-semibold text-white transition">
+            Simpan Profil About Me
+          </button>
+        </div>
+      `;
+
+      const renderCategoryItemsTab = (catId) => {
+        const catMeta = MENU_CATEGORIES.find((c) => c.id === catId) || { id: catId, label: catId };
+        const items = data.itemsByCategory?.[catId] || [];
+        const selectedAchType = catId === 'achievements'
+          ? (document.getElementById('adm-new-ach-type')?.value || 'award')
+          : '';
+        const isExperienceTrackMode = catId === 'achievements' && selectedAchType === 'experience';
+
+        return `
+          <div class="space-y-6">
+            <div class="p-4 sm:p-5 rounded-2xl bg-obsidian/90 border border-white/10 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display text-2xl text-white tracking-wide">TAMBAH KARYA — ${catMeta.label.toUpperCase()}</h2>
+                <span class="font-mono text-[11px] text-zinc-400">${items.length} item</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input id="adm-new-title" type="text" placeholder="${isExperienceTrackMode ? 'Posisi / Kepanitiaan (misal: Koordinator Divisi)' : 'Judul karya / pencapaian'}" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+                <input id="adm-new-tag" type="text" placeholder="${isExperienceTrackMode ? 'Tahun / Periode (misal: 2026)' : 'Label tag (misal: Juara 1 / Flow)'}" class="px-3.5 py-2.5 rounded-xl bg-charcoal border border-white/15 text-xs text-white" />
+              </div>
+
+              ${
+                catId === 'achievements'
+                  ? `<div>
+                      <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-1">Sub-Menu Achievements</label>
+                      <select id="adm-new-ach-type" onchange="renderAdminStudio()" class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white">
+                        <option value="award" ${selectedAchType === 'award' ? 'selected' : ''}>Award</option>
+                        <option value="credentials" ${selectedAchType === 'credentials' ? 'selected' : ''}>Credentials</option>
+                        <option value="experience" ${selectedAchType === 'experience' ? 'selected' : ''}>Experience (Track Record Teks)</option>
+                      </select>
+                    </div>`
+                  : ''
+              }
+
+              <textarea id="adm-new-desc" rows="2" placeholder="${isExperienceTrackMode ? 'Catatan singkat alur track record / peran (tanpa foto)...' : 'Deskripsi singkat karya / pengalaman...'}" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal border border-white/15 text-xs text-white"></textarea>
+
+              ${
+                isExperienceTrackMode
+                  ? `<div class="p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs font-mono text-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <span>Mode Track Record Teks aktif — tidak perlu foto atau link video.</span>
+                      <button type="button" onclick="addCategoryWorkItem('${catId}')" class="py-2.5 px-5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-xs font-sans font-semibold text-white transition shrink-0">
+                        + Tambah ke Alur Experience
+                      </button>
+                    </div>`
+                  : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-1">URL / Link Video Utama (Google Drive / YouTube / .mp4)</label>
+                        <input id="adm-new-media-url" type="text" placeholder="https://drive.google.com/file/d/... atau nama.mp4" class="w-full px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-1">URL / Path Thumbnail Layout (Opsional)</label>
+                        <input id="adm-new-thumb-url" type="text" placeholder="https://... atau nama-thumbnail.jpg" class="w-full px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white font-mono" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                      <div>
+                        <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-1">Choose File Thumbnail / Foto</label>
+                        <input id="adm-new-thumb-file" type="file" accept="image/*" class="w-full text-xs text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-white/10 file:text-white hover:file:bg-rose-600" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-1">Durasi (detik)</label>
+                        <input id="adm-new-duration" type="number" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white font-mono" />
+                      </div>
+                      <button type="button" onclick="addCategoryWorkItem('${catId}')" class="py-2.5 px-5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-xs font-semibold text-white transition">
+                        + Simpan Karya Baru
+                      </button>
+                    </div>`
+              }
+            </div>
+
+            <div class="space-y-3">
+              ${items
+                .map(
+                  (it, idx) => {
+                    const isExpItem = catId === 'achievements' && normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title) === 'experience';
+                    return `
+                      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1 min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-sm text-white">${it.title || 'Untitled'}</span>
+                            ${
+                              catId === 'achievements'
+                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/30 font-mono text-[10px] text-rose-300">${normalizeAchievementSubcategory(it.achievementType, it.categoryTag, it.title)}</span>`
+                                : ''
+                            }
+                            ${it.categoryTag ? `<span class="font-mono text-[11px] text-zinc-400">[${it.categoryTag}]</span>` : ''}
+                          </div>
+                          <p class="text-xs text-zinc-400 truncate">${it.description || ''}</p>
+                          ${
+                            isExpItem
+                              ? `<p class="text-[11px] font-mono text-emerald-400/90">Track Record Teks</p>`
+                              : `<p class="text-[11px] font-mono text-zinc-500 truncate">Link: ${it.mediaUrl || it.sourceFileName || '-'} | Thumb: ${it.thumbnailUrl || it.thumbnailFileName || '-'}</p>`
+                          }
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                          <button type="button" onclick="editCategoryWorkItem('${catId}', ${idx})" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono text-white transition">
+                            Edit
+                          </button>
+                          <button type="button" onclick="deleteCategoryWorkItem('${catId}', ${idx})" class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-600 text-xs font-mono text-rose-200 hover:text-white transition">
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      const bodyHtml = adminActiveTab === 'general'
+        ? renderGeneralTab()
+        : adminActiveTab === 'pricelist'
+        ? renderPriceTab()
+        : adminActiveTab === 'about'
+        ? renderAboutTab()
+        : renderCategoryItemsTab(activeWorkCat);
+
+      mainEl.innerHTML = `
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+          <div class="rounded-3xl bg-charcoal/95 border border-white/15 p-6 sm:p-8 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+              <div>
+                <span class="font-mono text-xs uppercase tracking-widest text-rose-400">Admin Studio</span>
+                <h1 class="font-display text-4xl sm:text-5xl text-white tracking-wide mt-0.5">PANEL KONTROL PORTOFOLIO</h1>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="admin-cloud-status" class="px-3 py-1.5 rounded-xl border font-mono text-[11px] text-zinc-200 bg-white/10 border-white/15">${cloudLabel}</span>
+                <button type="button" onclick="manualPullFromFirebase()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono text-white transition">Pull Cloud</button>
+                <button type="button" onclick="logoutAdmin()" class="px-3.5 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-xs font-mono text-rose-200 hover:text-white border border-rose-500/40 transition">Logout</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="switchAdminTab('general')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${adminActiveTab === 'general' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'}">Umum &amp; Kontak</button>
+              <button type="button" onclick="switchAdminTab('pricelist')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${adminActiveTab === 'pricelist' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'}">Price List</button>
+              <button type="button" onclick="switchAdminTab('about')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${adminActiveTab === 'about' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'}">About Me</button>
+              ${workCategories
+                .map(
+                  (c) => `<button type="button" onclick="switchAdminTab('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${adminActiveTab === c.id ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'}">${c.label}</button>`
+                )
+                .join('')}
+            </div>
+
+            <div>${bodyHtml}</div>
+          </div>
+        </section>
+      `;
+
+      const selectEl = document.getElementById('admin-cat-desc-select');
+      if (selectEl) {
+        onAdminSelectCategoryDesc(selectEl.value);
+      }
+    }
+
+    function switchAdminTab(tabId) {
+      adminActiveTab = tabId;
+      renderAdminStudio();
+    }
+
+    function saveGeneralAndContactSettings() {
+      portfolioData.brandName = (document.getElementById('adm-brand-name')?.value || '').trim() || 'Hanz Edtz';
+      portfolioData.backgroundVideoSrc = (document.getElementById('adm-bg-video')?.value || '').trim() || DEFAULT_BG_VIDEO_SRC;
+      portfolioData.heroTagline = (document.getElementById('adm-hero-tagline')?.value || '').trim();
+      portfolioData.heroSubtext = (document.getElementById('adm-hero-subtext')?.value || '').trim();
+      portfolioData.contact = {
+        whatsapp: (document.getElementById('adm-contact-wa')?.value || '').trim(),
+        email: (document.getElementById('adm-contact-email')?.value || '').trim(),
+        instagram: (document.getElementById('adm-contact-ig')?.value || '').trim(),
+        tiktokCinematography: (document.getElementById('adm-contact-tt-cine')?.value || '').trim(),
+        tiktokAffiliate: (document.getElementById('adm-contact-tt-aff')?.value || '').trim(),
+        youtube: (document.getElementById('adm-contact-yt')?.value || '').trim() || 'https://www.youtube.com/@hanz_edtz14',
+      };
+      savePortfolioData(portfolioData);
+      applyBrandLogoToUI();
+      showToast('Pengaturan umum & kontak disimpan.');
+    }
+
+    function addPricePackageRow() {
+      portfolioData.priceList = Array.isArray(portfolioData.priceList) ? portfolioData.priceList : [];
+      portfolioData.priceList.push({
+        id: `pkg-${Date.now()}`,
+        category: 'Paket Baru',
+        price: 'Mulai Rp 50.000',
+        durationEstimate: '15 – 30 detik',
+        features: ['Color grading', 'Revisi sesuai kesepakatan'],
+        popular: false,
+      });
+      renderAdminStudio();
+    }
+
+    function removePricePackageRow(idx) {
+      if (!Array.isArray(portfolioData.priceList)) return;
+      portfolioData.priceList.splice(idx, 1);
+      savePortfolioData(portfolioData);
+      renderAdminStudio();
+      showToast('Paket dihapus.');
+    }
+
+    function savePriceListChanges() {
+      const rows = document.querySelectorAll('#admin-price-list-editor [data-price-idx]');
+      const nextList = [];
+      rows.forEach((row, i) => {
+        const prev = (portfolioData.priceList || [])[i] || {};
+        const category = (row.querySelector('[data-pkg-field="category"]')?.value || '').trim();
+        const price = (row.querySelector('[data-pkg-field="price"]')?.value || '').trim();
+        const durationEstimate = (row.querySelector('[data-pkg-field="durationEstimate"]')?.value || '').trim();
+        const rawFeat = (row.querySelector('[data-pkg-field="features"]')?.value || '').trim();
+        const popular = Boolean(row.querySelector('[data-pkg-field="popular"]')?.checked);
+        const features = rawFeat ? rawFeat.split('|').map((s) => s.trim()).filter(Boolean) : [];
+        nextList.push({
+          id: prev.id || `pkg-${Date.now()}-${i}`,
+          category: category || 'Paket Editing',
+          price: price || 'Custom',
+          durationEstimate: durationEstimate || 'Fleksibel',
+          features,
+          popular,
+        });
+      });
+      portfolioData.priceList = nextList;
+      savePortfolioData(portfolioData);
+      showToast('Price list berhasil disimpan.');
+    }
+
+    function saveAboutChanges() {
+      const titleVal = (document.getElementById('adm-about-title')?.value || '').trim();
+      const bioVal = (document.getElementById('adm-about-bio')?.value || '').trim();
+      const rawHighlights = (document.getElementById('adm-about-highlights')?.value || '').trim();
+      const highlights = rawHighlights ? rawHighlights.split('|').map((s) => s.trim()).filter(Boolean) : [];
+      const currentModels = portfolioData.about?.modelPhotos || [];
+      const nextModels = currentModels.map((m, idx) => ({
+        ...m,
+        mediaUrl: (document.getElementById(`adm-model-url-${idx}`)?.value || '').trim(),
+        caption: (document.getElementById(`adm-model-cap-${idx}`)?.value || '').trim(),
+      }));
+
+      portfolioData.about = {
+        ...(portfolioData.about || {}),
+        introTitle: titleVal || 'Halo, Saya Hanz',
+        introBio: bioVal,
+        highlights,
+        modelPhotos: nextModels,
+      };
+      savePortfolioData(portfolioData);
+      showToast('Profil About Me disimpan.');
+    }
+
+    function addCategoryWorkItem(catId) {
+      const title = (document.getElementById('adm-new-title')?.value || '').trim();
+      if (!title) {
+        showToast('Judul karya wajib diisi.');
+        return;
+      }
+      const categoryTag = (document.getElementById('adm-new-tag')?.value || '').trim();
+      const description = (document.getElementById('adm-new-desc')?.value || '').trim();
+      const mediaUrl = (document.getElementById('adm-new-media-url')?.value || '').trim();
+      const thumbUrlInput = (document.getElementById('adm-new-thumb-url')?.value || '').trim();
+      const thumbFileInput = document.getElementById('adm-new-thumb-file');
+      const thumbFile = thumbFileInput?.files?.[0] || null;
+      const durationSec = Math.max(0, Number(document.getElementById('adm-new-duration')?.value) || 0);
+      const achievementType = catId === 'achievements'
+        ? normalizeAchievementSubcategory(document.getElementById('adm-new-ach-type')?.value, categoryTag, title)
+        : undefined;
+
+      const finishSave = (resolvedThumbUrl, resolvedThumbFileName) => {
+        portfolioData.itemsByCategory[catId] = Array.isArray(portfolioData.itemsByCategory[catId])
+          ? portfolioData.itemsByCategory[catId]
+          : [];
+        const isImageOnly = !isEmbeddableVideoUrl(mediaUrl) && !/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(mediaUrl) && /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(mediaUrl);
+        portfolioData.itemsByCategory[catId].unshift({
+          id: `${catId}-${Date.now()}`,
+          title,
+          categoryTag,
+          ...(achievementType ? { achievementType } : {}),
+          description,
+          durationSec,
+          mediaUrl,
+          mediaType: isImageOnly ? 'image' : 'video',
+          sourceFileName: '',
+          thumbnailUrl: resolvedThumbUrl,
+          thumbnailFileName: resolvedThumbFileName,
+        });
+        savePortfolioData(portfolioData);
+        renderAdminStudio();
+        showToast('Karya baru berhasil disimpan.');
+      };
+
+      if (thumbFile) {
+        readFileAsDataUrl(thumbFile)
+          .then((dataUrl) => finishSave(dataUrl, thumbFile.name))
+          .catch(() => finishSave(thumbUrlInput, thumbFile.name));
+      } else {
+        finishSave(thumbUrlInput, '');
+      }
+    }
+
+    function editCategoryWorkItem(catId, idx) {
+      const list = portfolioData.itemsByCategory[catId] || [];
+      const target = list[idx];
+      if (!target) return;
+
+      const isExpItem = catId === 'achievements' && normalizeAchievementSubcategory(target.achievementType, target.categoryTag, target.title) === 'experience';
+
+      if (isExpItem) {
+        const nextTitle = window.prompt('Edit posisi / judul experience:', target.title || '');
+        if (nextTitle === null) return;
+        const nextTag = window.prompt('Edit tahun / periode (misal: 2026):', target.categoryTag || '');
+        if (nextTag === null) return;
+        const nextDesc = window.prompt('Edit catatan track record:', target.description || '');
+        if (nextDesc === null) return;
+
+        target.title = nextTitle.trim() || target.title;
+        target.categoryTag = nextTag.trim();
+        target.description = nextDesc.trim();
+        target.mediaUrl = '';
+        target.sourceFileName = '';
+        target.thumbnailUrl = '';
+        target.thumbnailFileName = '';
+
+        savePortfolioData(portfolioData);
+        renderAdminStudio();
+        showToast('Track record experience diperbarui.');
+        return;
+      }
+
+      const nextTitle = window.prompt('Edit judul:', target.title || '');
+      if (nextTitle === null) return;
+      const nextDesc = window.prompt('Edit deskripsi:', target.description || '');
+      if (nextDesc === null) return;
+      const nextMediaUrl = window.prompt('Edit URL / Link media utama:', target.mediaUrl || '');
+      if (nextMediaUrl === null) return;
+      const nextThumbUrl = window.prompt('Edit URL / Path thumbnail layout:', target.thumbnailUrl || '');
+      if (nextThumbUrl === null) return;
+
+      target.title = nextTitle.trim() || target.title;
+      target.description = nextDesc.trim();
+      target.mediaUrl = nextMediaUrl.trim();
+      target.thumbnailUrl = nextThumbUrl.trim();
+
+      savePortfolioData(portfolioData);
+      renderAdminStudio();
+      showToast('Item diperbarui.');
+    }
+
+    function deleteCategoryWorkItem(catId, idx) {
+      const list = portfolioData.itemsByCategory[catId] || [];
+      if (!list[idx]) return;
+      list.splice(idx, 1);
+      savePortfolioData(portfolioData);
+      renderAdminStudio();
+      showToast('Item dihapus.');
+    }
+
+    function onAdminSelectCategoryDesc(catId) {
+      const inputEl = document.getElementById('admin-cat-desc-input');
+      if (!inputEl) return;
+      inputEl.value = getCategoryDescription(catId);
+    }
+
+    function saveSingleCategoryDescription() {
+      const selectEl = document.getElementById('admin-cat-desc-select');
+      const inputEl = document.getElementById('admin-cat-desc-input');
+      if (!selectEl || !inputEl) return;
+      const catId = selectEl.value;
+      const nextDesc = inputEl.value.trim();
+      portfolioData.categoryDescriptions = {
+        ...(portfolioData.categoryDescriptions || {}),
+        [catId]: nextDesc,
+      };
+      savePortfolioData(portfolioData);
+      showToast('Deskripsi kategori disimpan.');
     }
 
     function renderCurrentRoute() {
@@ -1766,591 +2853,7 @@
         mainEl.innerHTML = renderCategoryView(currentRoute);
       }
     }
-
-    function exportPortfolioJson() {
-      try {
-        const blob = new Blob([JSON.stringify(portfolioData, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'hanz-edtz-portfolio-backup.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('JSON backup berhasil diunduh.');
-      } catch (_) {
-        showToast('Gagal mengekspor JSON.');
-      }
-    }
-
-    function importPortfolioJson(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || '{}'));
-          portfolioData = normalizePortfolioData(parsed);
-          savePortfolioData(portfolioData);
-          applyBrandLogoToUI();
-          showToast('Data JSON berhasil diimpor.');
-          renderAdminStudio();
-        } catch (_) {
-          showToast('File JSON tidak valid.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetPortfolioToDefault() {
-      portfolioData = createDefaultData();
-      savePortfolioData(portfolioData);
-      applyBrandLogoToUI();
-      showToast('Data dikembalikan ke pengaturan default.');
-      renderAdminStudio();
-    }
-
-    function saveGeneralSettings(event) {
-      event.preventDefault();
-      portfolioData.brandName = document.getElementById('admin-brand-name').value.trim() || 'Hanz Edtz';
-      portfolioData.heroTagline = document.getElementById('admin-hero-tagline').value.trim();
-      portfolioData.heroSubtext = document.getElementById('admin-hero-subtext').value.trim();
-
-      const logoUrl = document.getElementById('admin-logo-url').value.trim();
-      const bgUrl = document.getElementById('admin-bg-url').value.trim();
-      if (logoUrl && !logoUrl.startsWith('blob:')) portfolioData.logoSrc = logoUrl;
-      if (bgUrl && !bgUrl.startsWith('blob:')) portfolioData.backgroundVideoSrc = bgUrl;
-
-      portfolioData.contact = {
-        whatsapp: document.getElementById('admin-contact-wa').value.trim(),
-        email: document.getElementById('admin-contact-email').value.trim(),
-        instagram: document.getElementById('admin-contact-ig').value.trim(),
-        tiktokAffiliate: document.getElementById('admin-contact-tt1').value.trim(),
-        tiktokCinematography: document.getElementById('admin-contact-tt2').value.trim(),
-      };
-
-      const sanitized = JSON.parse(JSON.stringify(portfolioData));
-      try {
-        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(sanitized));
-      } catch (_) {}
-      applyBrandLogoToUI();
-
-      if (typeof window.syncPortfolioToFirebase === 'function') {
-        window.syncPortfolioToFirebase(sanitized).then((ok) => {
-          if (ok) {
-            showToast('Pengaturan umum & kontak tersimpan ke Cloud.');
-          }
-        });
-      } else {
-        showToast('Pengaturan umum & kontak tersimpan lokal.');
-      }
-    }
-
-    async function handleAdminMediaUpload(event, targetType) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      if (targetType === 'logo') {
-        const logoInput = document.getElementById('admin-logo-url');
-        try {
-          const encodedName = encodeURI(file.name);
-          if (logoInput) logoInput.value = encodedName;
-          portfolioData.logoSrc = encodedName;
-          applyBrandLogoToUI();
-          savePortfolioData(portfolioData);
-          showToast(`Logo diarahkan ke file: ${file.name}. Klik Simpan Pengaturan Umum.`);
-        } catch (_) {
-          showToast('Gagal memproses file logo.');
-        }
-      } else if (targetType === 'bg') {
-        const bgInput = document.getElementById('admin-bg-url');
-        const bgVideo = document.getElementById('hero-loop-video');
-        const canvasEl = document.getElementById('fallback-motion-canvas');
-        try {
-          if (previewSessionBgBlobUrl) {
-            URL.revokeObjectURL(previewSessionBgBlobUrl);
-          }
-          previewSessionBgBlobUrl = URL.createObjectURL(file);
-          const encodedName = encodeURI(file.name);
-          if (bgInput) bgInput.value = encodedName;
-          portfolioData.backgroundVideoSrc = encodedName;
-          if (bgVideo) {
-            bgVideo.classList.remove('hidden');
-            if (canvasEl) canvasEl.classList.add('hidden');
-            bgVideo.src = previewSessionBgBlobUrl;
-            bgVideo.load();
-            bgVideo.play().catch(() => {});
-          }
-          savePortfolioData(portfolioData);
-          showToast(`Video background diarahkan ke: ${file.name}. Pastikan file itu ada di repo GitHub.`);
-        } catch (_) {
-          showToast('Gagal memproses file video background.');
-        }
-      }
-    }
-
-    async function handleNewItemFileChange(event) {
-      const files = Array.from(event.target.files || []);
-      const statusBadge = document.getElementById('admin-duration-badge');
-      const durInput = document.getElementById('admin-item-duration');
-      if (files.length === 0) return;
-
-      const firstFile = files[0];
-      if (firstFile.type.startsWith('video/')) {
-        const dur = await detectVideoDurationFromFile(firstFile);
-        if (durInput) durInput.value = dur;
-        if (statusBadge) statusBadge.textContent = `Durasi Otomatis: ${formatDuration(dur)} (${files.length} file dipilih)`;
-      } else if (statusBadge) {
-        statusBadge.textContent = `File Foto Terpilih (${files.length} file)`;
-      }
-    }
-
-    async function addCategoryItem(event, catId) {
-      event.preventDefault();
-      const titleInput = document.getElementById('admin-item-title');
-      const tagInput = document.getElementById('admin-item-tag');
-      const descInput = document.getElementById('admin-item-desc');
-      const urlInput = document.getElementById('admin-item-url');
-      const durInput = document.getElementById('admin-item-duration');
-      const fileInput = document.getElementById('admin-item-files');
-
-      const baseTitle = (titleInput?.value || '').trim() || 'Karya Baru';
-      const tag = (tagInput?.value || '').trim() || (MENU_CATEGORIES.find((m) => m.id === catId)?.label || catId);
-      const desc = (descInput?.value || '').trim();
-      const manualUrl = (urlInput?.value || '').trim();
-      const manualDur = Math.max(0, Number(durInput?.value) || 0);
-      const files = Array.from(fileInput?.files || []);
-
-      if (!Array.isArray(portfolioData.itemsByCategory[catId])) {
-        portfolioData.itemsByCategory[catId] = [];
-      }
-
-      if (files.length > 0) {
-        for (let i = 0; i < files.length; i++) {
-          const f = files[i];
-          const isImg = f.type.startsWith('image/');
-          const detectedDur = !isImg ? await detectVideoDurationFromFile(f) : 0;
-          portfolioData.itemsByCategory[catId].unshift({
-            id: `${catId}-${Date.now()}-${i}`,
-            title: files.length > 1 ? `${baseTitle} #${i + 1}` : baseTitle,
-            categoryTag: tag,
-            description: desc,
-            durationSec: i === 0 && manualDur > 0 ? manualDur : detectedDur,
-            mediaUrl: encodeURI(f.name),
-            mediaType: isImg ? 'image' : 'video',
-            sourceFileName: f.name,
-          });
-        }
-      } else {
-        const isImgUrl = /\.(jpg|jpeg|png|webp|gif)$/i.test(manualUrl);
-        portfolioData.itemsByCategory[catId].unshift({
-          id: `${catId}-${Date.now()}`,
-          title: baseTitle,
-          categoryTag: tag,
-          description: desc,
-          durationSec: manualDur,
-          mediaUrl: manualUrl,
-          mediaType: isImgUrl ? 'image' : 'video',
-          sourceFileName: '',
-        });
-      }
-
-      savePortfolioData(portfolioData);
-      showToast('Item berhasil ditambahkan.');
-      renderAdminStudio();
-    }
-
-    function editCategoryItem(catId, itemId) {
-      const list = portfolioData.itemsByCategory[catId] || [];
-      const item = list.find((it) => it.id === itemId);
-      if (!item) return;
-
-      const nextTitle = prompt('Judul baru:', item.title);
-      if (nextTitle === null) return;
-      const nextDesc = prompt('Keterangan baru:', item.description || '');
-      if (nextDesc === null) return;
-      const nextUrl = prompt('URL / Path media baru:', item.mediaUrl || '');
-      if (nextUrl === null) return;
-
-      item.title = nextTitle.trim() || item.title;
-      item.description = nextDesc.trim();
-      item.mediaUrl = nextUrl.trim();
-
-      savePortfolioData(portfolioData);
-      showToast('Item diperbarui.');
-      renderAdminStudio();
-    }
-
-    function deleteCategoryItem(catId, itemId) {
-      portfolioData.itemsByCategory[catId] = (portfolioData.itemsByCategory[catId] || []).filter((it) => it.id !== itemId);
-      savePortfolioData(portfolioData);
-      showToast('Item dihapus.');
-      renderAdminStudio();
-    }
-
-    function addPricePackage(event) {
-      event.preventDefault();
-      const cat = (document.getElementById('admin-pkg-category')?.value || '').trim();
-      const price = (document.getElementById('admin-pkg-price')?.value || '').trim();
-      const durationEstimate = (document.getElementById('admin-pkg-duration')?.value || '').trim() || 'Fleksibel';
-      const rawFeatures = document.getElementById('admin-pkg-features')?.value || '';
-      const popular = Boolean(document.getElementById('admin-pkg-popular')?.checked);
-
-      if (!cat || !price) {
-        showToast('Nama paket dan harga wajib diisi.');
-        return;
-      }
-
-      const features = rawFeatures
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-      if (!Array.isArray(portfolioData.priceList)) {
-        portfolioData.priceList = [];
-      }
-
-      portfolioData.priceList.push({
-        id: `pkg-${Date.now()}`,
-        category: cat,
-        price,
-        durationEstimate,
-        features,
-        popular,
-      });
-
-      savePortfolioData(portfolioData);
-      showToast('Paket Price List berhasil ditambahkan.');
-      renderAdminStudio();
-    }
-
-    function editPricePackage(pkgId) {
-      const list = portfolioData.priceList || [];
-      const pkg = list.find((p) => p.id === pkgId);
-      if (!pkg) return;
-
-      const nextCategory = prompt('Nama Paket / Kategori:', pkg.category || '');
-      if (nextCategory === null) return;
-      const nextPrice = prompt('Harga (contoh: Mulai Rp 75.000):', pkg.price || '');
-      if (nextPrice === null) return;
-      const nextDuration = prompt('Estimasi Durasi:', pkg.durationEstimate || '');
-      if (nextDuration === null) return;
-      const nextFeaturesStr = prompt(
-        'Daftar Fitur (pisahkan dengan tanda koma):',
-        (pkg.features || []).join(', ')
-      );
-      if (nextFeaturesStr === null) return;
-      const nextPopularStr = prompt('Tandai sebagai Paling Diminati? (ketik "ya" atau "tidak"):', pkg.popular ? 'ya' : 'tidak');
-      if (nextPopularStr === null) return;
-
-      pkg.category = nextCategory.trim() || pkg.category;
-      pkg.price = nextPrice.trim() || pkg.price;
-      pkg.durationEstimate = nextDuration.trim() || pkg.durationEstimate;
-      pkg.features = nextFeaturesStr
-        .split(',')
-        .map((f) => f.trim())
-        .filter(Boolean);
-      pkg.popular = nextPopularStr.trim().toLowerCase() === 'ya';
-
-      savePortfolioData(portfolioData);
-      showToast('Paket Price List diperbarui.');
-      renderAdminStudio();
-    }
-
-    function deletePricePackage(pkgId) {
-      portfolioData.priceList = (portfolioData.priceList || []).filter((p) => p.id !== pkgId);
-      savePortfolioData(portfolioData);
-      showToast('Paket Price List dihapus.');
-      renderAdminStudio();
-    }
-
-    function renderAdminStudio() {
-      const mainEl = document.getElementById('main-content');
-      if (!mainEl) return;
-
-      const editableCategories = MENU_CATEGORIES.filter((c) => !['home', 'about', 'contact'].includes(c.id));
-      const activeCatId = editableCategories.some((c) => c.id === adminActiveTab) ? adminActiveTab : 'flow-edit';
-      const activeCatMeta = editableCategories.find((c) => c.id === activeCatId) || editableCategories[0];
-      const activeItems = portfolioData.itemsByCategory[activeCatId] || [];
-      const d = portfolioData;
-      const cloudLabel = window.__cloudStatusLabel || 'Firestore: Menunggu';
-
-      mainEl.innerHTML = `
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs uppercase tracking-widest text-emerald-400">Admin Studio</span>
-                <span id="admin-cloud-status" class="px-3 py-1.5 rounded-xl border font-mono text-[11px] text-zinc-300 bg-white/10 border-white/15">${cloudLabel}</span>
-              </div>
-              <h1 class="font-display text-4xl sm:text-6xl text-white tracking-wide mt-1">KELOLA KONTEN &amp; KARYA</h1>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="manualPullFromFirebase()" class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition">
-                Tarik dari Cloud
-              </button>
-              <button type="button" onclick="exportPortfolioJson()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
-                Export JSON
-              </button>
-              <label class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer transition">
-                Import JSON
-                <input type="file" accept="application/json" onchange="importPortfolioJson(event)" class="hidden" />
-              </label>
-              <button type="button" onclick="resetPortfolioToDefault()" class="px-4 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-200 text-xs font-semibold transition">
-                Reset Default
-              </button>
-              <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 text-xs font-semibold transition">
-                Keluar Admin
-              </button>
-            </div>
-          </div>
-
-          <div class="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onclick="adminActiveTab = 'general'; renderAdminStudio();"
-              class="px-4 py-2 rounded-xl text-xs font-semibold transition ${
-                adminActiveTab === 'general' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'
-              }"
-            >
-              Umum &amp; Kontak
-            </button>
-            <button
-              type="button"
-              onclick="adminActiveTab = 'price-list'; renderAdminStudio();"
-              class="px-4 py-2 rounded-xl text-xs font-semibold transition ${
-                adminActiveTab === 'price-list' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'
-              }"
-            >
-              Price List
-            </button>
-            ${editableCategories
-              .map(
-                (cat) => `
-                <button
-                  type="button"
-                  onclick="adminActiveTab = '${cat.id}'; renderAdminStudio();"
-                  class="px-4 py-2 rounded-xl text-xs font-semibold transition ${
-                    adminActiveTab === cat.id ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'
-                  }"
-                >
-                  ${cat.label}
-                </button>
-              `
-              )
-              .join('')}
-          </div>
-
-          ${
-            adminActiveTab === 'general'
-              ? `
-              <form onsubmit="saveGeneralSettings(event)" class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-4">
-                  <h2 class="font-display text-2xl text-white">IDENTITAS &amp; HERO</h2>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Nama Brand</label>
-                    <input id="admin-brand-name" type="text" value="${d.brandName || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Tagline Hero</label>
-                    <input id="admin-hero-tagline" type="text" value="${d.heroTagline || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Subteks Hero</label>
-                    <textarea id="admin-hero-subtext" rows="2" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white">${d.heroSubtext || ''}</textarea>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">URL / Path Logo</label>
-                    <input id="admin-logo-url" type="text" value="${d.logoSrc || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                    <input type="file" accept="image/*" onchange="handleAdminMediaUpload(event, 'logo')" class="mt-2 text-xs text-zinc-400" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">URL / Path Video Background</label>
-                    <input id="admin-bg-url" type="text" value="${d.backgroundVideoSrc || DEFAULT_BG_VIDEO_SRC}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                    <input type="file" accept="video/*" onchange="handleAdminMediaUpload(event, 'bg')" class="mt-2 text-xs text-zinc-400" />
-                  </div>
-                </div>
-
-                <div class="p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-4">
-                  <h2 class="font-display text-2xl text-white">KONTAK &amp; SOSIAL MEDIA</h2>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">WhatsApp</label>
-                    <input id="admin-contact-wa" type="text" value="${d.contact?.whatsapp || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Email</label>
-                    <input id="admin-contact-email" type="text" value="${d.contact?.email || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Instagram URL</label>
-                    <input id="admin-contact-ig" type="text" value="${d.contact?.instagram || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">TikTok Affiliate URL</label>
-                    <input id="admin-contact-tt1" type="text" value="${d.contact?.tiktokAffiliate || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">TikTok Cinematography URL</label>
-                    <input id="admin-contact-tt2" type="text" value="${d.contact?.tiktokCinematography || ''}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">
-                    Simpan Pengaturan Umum
-                  </button>
-                </div>
-              </form>
-              `
-              : adminActiveTab === 'price-list'
-              ? `
-              <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <form onsubmit="addPricePackage(event)" class="lg:col-span-5 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-4">
-                  <h2 class="font-display text-2xl text-white">TAMBAH PAKET PRICE LIST</h2>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Nama Paket / Kategori</label>
-                    <input id="admin-pkg-category" type="text" required placeholder="Contoh: Reels / TikTok Edit" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-mono text-zinc-400 mb-1">Harga</label>
-                      <input id="admin-pkg-price" type="text" required placeholder="Mulai Rp 50.000" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-mono text-zinc-400 mb-1">Estimasi Durasi</label>
-                      <input id="admin-pkg-duration" type="text" placeholder="15 – 45 detik" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Daftar Fitur (1 fitur per baris)</label>
-                    <textarea id="admin-pkg-features" rows="4" placeholder="Color grading & sound design&#10;Transisi halus / beat sync&#10;Revisi sesuai kesepakatan" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white"></textarea>
-                  </div>
-                  <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                    <input id="admin-pkg-popular" type="checkbox" class="rounded bg-obsidian border-white/20 text-rose-600 focus:ring-rose-500" />
-                    <span>Tandai sebagai <strong>Paling Diminati</strong></span>
-                  </label>
-                  <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">
-                    + Simpan Paket Price List
-                  </button>
-                </form>
-
-                <div class="lg:col-span-7 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-3">
-                  <h2 class="font-display text-2xl text-white">DAFTAR PAKET (${(d.priceList || []).length})</h2>
-                  ${
-                    (d.priceList || []).length === 0
-                      ? `<p class="text-xs text-zinc-400 py-6">Belum ada paket harga.</p>`
-                      : (d.priceList || [])
-                          .map(
-                            (pkg) => `
-                            <div class="p-4 rounded-2xl bg-obsidian/80 border ${pkg.popular ? 'border-rose-500/40' : 'border-white/10'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                              <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                  <span class="font-semibold text-sm text-white">${pkg.category}</span>
-                                  ${pkg.popular ? `<span class="px-2 py-0.5 rounded bg-rose-600/30 text-rose-300 font-mono text-[10px]">Paling Diminati</span>` : ''}
-                                </div>
-                                <div class="font-mono text-xs text-rose-400 mt-1">${pkg.price} • <span class="text-zinc-400">${pkg.durationEstimate}</span></div>
-                                <ul class="mt-2 space-y-1 text-xs text-zinc-300">
-                                  ${(pkg.features || []).map((f) => `<li>• ${f}</li>`).join('')}
-                                </ul>
-                              </div>
-                              <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="editPricePackage('${pkg.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white transition">
-                                  Edit
-                                </button>
-                                <button type="button" onclick="deletePricePackage('${pkg.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-xs text-rose-300 transition">
-                                  Hapus
-                                </button>
-                              </div>
-                            </div>
-                          `
-                          )
-                          .join('')
-                  }
-                </div>
-              </div>
-              `
-              : `
-              <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <form onsubmit="addCategoryItem(event, '${activeCatId}')" class="lg:col-span-5 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-4">
-                  <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-display text-2xl text-white">TAMBAH ITEM — ${activeCatMeta.label.toUpperCase()}</h2>
-                    <span id="admin-duration-badge" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 font-mono text-[11px]">Durasi Otomatis</span>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Judul Karya / Item</label>
-                    <input id="admin-item-title" type="text" required placeholder="Contoh: Flow Edit #03" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Label / Tag</label>
-                    <input id="admin-item-tag" type="text" value="${activeCatMeta.label}" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Keterangan / Deskripsi</label>
-                    <textarea id="admin-item-desc" rows="3" placeholder="Tuliskan detail karya atau konsep editing..." class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white"></textarea>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-mono text-zinc-400 mb-1">File Video / Foto</label>
-                      <input id="admin-item-files" type="file" multiple accept="video/*,image/*" onchange="handleNewItemFileChange(event)" class="w-full text-xs text-zinc-300" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-mono text-zinc-400 mb-1">Durasi (Detik)</label>
-                      <input id="admin-item-duration" type="number" min="0" value="0" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white font-mono" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-mono text-zinc-400 mb-1">Atau URL / Path Media Permanen</label>
-                    <input id="admin-item-url" type="text" placeholder="Contoh: flow-1.mp4 atau https://..." class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
-                  </div>
-
-                  <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">
-                    + Simpan Item ke ${activeCatMeta.label}
-                  </button>
-                </form>
-
-                <div class="lg:col-span-7 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-3">
-                  <h2 class="font-display text-2xl text-white">ITEM TERSIMPAN (${activeItems.length})</h2>
-                  ${
-                    activeItems.length === 0
-                      ? `<p class="text-xs text-zinc-400 py-6">Belum ada item pada kategori ini.</p>`
-                      : activeItems
-                          .map(
-                            (it) => `
-                            <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div>
-                                <div class="flex items-center gap-2">
-                                  <span class="font-semibold text-sm text-white">${it.title}</span>
-                                  <span class="px-2 py-0.5 rounded bg-white/10 font-mono text-[11px] text-sky-300">
-                                    ${it.mediaType === 'image' ? 'Foto' : formatDuration(it.durationSec)}
-                                  </span>
-                                </div>
-                                <p class="text-xs text-zinc-400 mt-1">${it.description || '-'}</p>
-                                <p class="text-[11px] font-mono text-zinc-500 mt-1 truncate max-w-md">${it.mediaUrl || '(Belum ada URL/file)'}</p>
-                              </div>
-                              <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="editCategoryItem('${activeCatId}', '${it.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white transition">
-                                  Edit
-                                </button>
-                                <button type="button" onclick="deleteCategoryItem('${activeCatId}', '${it.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-xs text-rose-300 transition">
-                                  Hapus
-                                </button>
-                              </div>
-                            </div>
-                          `
-                          )
-                          .join('')
-                  }
-                </div>
-              </div>
-              `
-          }
-        </section>
-      `;
-    }
+    window.renderCurrentRoute = renderCurrentRoute;
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -2374,7 +2877,7 @@
         renderCurrentRoute();
         triggerImmediateAutoplayForActiveView();
       }
-
+      window.__pendingRenderCurrentRoute = false;
       const pullCloud = () => {
         if (typeof window.loadPortfolioFromFirebaseOnce === 'function') {
           window.loadPortfolioFromFirebaseOnce().then((cloudData) => {
