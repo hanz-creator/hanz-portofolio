@@ -1919,6 +1919,82 @@
       renderAdminStudio();
     }
 
+    function addPricePackage(event) {
+      event.preventDefault();
+      const cat = (document.getElementById('admin-pkg-category')?.value || '').trim();
+      const price = (document.getElementById('admin-pkg-price')?.value || '').trim();
+      const durationEstimate = (document.getElementById('admin-pkg-duration')?.value || '').trim() || 'Fleksibel';
+      const rawFeatures = document.getElementById('admin-pkg-features')?.value || '';
+      const popular = Boolean(document.getElementById('admin-pkg-popular')?.checked);
+
+      if (!cat || !price) {
+        showToast('Nama paket dan harga wajib diisi.');
+        return;
+      }
+
+      const features = rawFeatures
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      if (!Array.isArray(portfolioData.priceList)) {
+        portfolioData.priceList = [];
+      }
+
+      portfolioData.priceList.push({
+        id: `pkg-${Date.now()}`,
+        category: cat,
+        price,
+        durationEstimate,
+        features,
+        popular,
+      });
+
+      savePortfolioData(portfolioData);
+      showToast('Paket Price List berhasil ditambahkan.');
+      renderAdminStudio();
+    }
+
+    function editPricePackage(pkgId) {
+      const list = portfolioData.priceList || [];
+      const pkg = list.find((p) => p.id === pkgId);
+      if (!pkg) return;
+
+      const nextCategory = prompt('Nama Paket / Kategori:', pkg.category || '');
+      if (nextCategory === null) return;
+      const nextPrice = prompt('Harga (contoh: Mulai Rp 75.000):', pkg.price || '');
+      if (nextPrice === null) return;
+      const nextDuration = prompt('Estimasi Durasi:', pkg.durationEstimate || '');
+      if (nextDuration === null) return;
+      const nextFeaturesStr = prompt(
+        'Daftar Fitur (pisahkan dengan tanda koma):',
+        (pkg.features || []).join(', ')
+      );
+      if (nextFeaturesStr === null) return;
+      const nextPopularStr = prompt('Tandai sebagai Paling Diminati? (ketik "ya" atau "tidak"):', pkg.popular ? 'ya' : 'tidak');
+      if (nextPopularStr === null) return;
+
+      pkg.category = nextCategory.trim() || pkg.category;
+      pkg.price = nextPrice.trim() || pkg.price;
+      pkg.durationEstimate = nextDuration.trim() || pkg.durationEstimate;
+      pkg.features = nextFeaturesStr
+        .split(',')
+        .map((f) => f.trim())
+        .filter(Boolean);
+      pkg.popular = nextPopularStr.trim().toLowerCase() === 'ya';
+
+      savePortfolioData(portfolioData);
+      showToast('Paket Price List diperbarui.');
+      renderAdminStudio();
+    }
+
+    function deletePricePackage(pkgId) {
+      portfolioData.priceList = (portfolioData.priceList || []).filter((p) => p.id !== pkgId);
+      savePortfolioData(portfolioData);
+      showToast('Paket Price List dihapus.');
+      renderAdminStudio();
+    }
+
     function renderAdminStudio() {
       const mainEl = document.getElementById('main-content');
       if (!mainEl) return;
@@ -1970,6 +2046,15 @@
               }"
             >
               Umum &amp; Kontak
+            </button>
+            <button
+              type="button"
+              onclick="adminActiveTab = 'price-list'; renderAdminStudio();"
+              class="px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                adminActiveTab === 'price-list' ? 'bg-rose-600 text-white' : 'bg-white/5 hover:bg-white/10 text-zinc-300'
+              }"
+            >
+              Price List
             </button>
             ${editableCategories
               .map(
@@ -2045,6 +2130,73 @@
                   </button>
                 </div>
               </form>
+              `
+              : adminActiveTab === 'price-list'
+              ? `
+              <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <form onsubmit="addPricePackage(event)" class="lg:col-span-5 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-4">
+                  <h2 class="font-display text-2xl text-white">TAMBAH PAKET PRICE LIST</h2>
+                  <div>
+                    <label class="block text-xs font-mono text-zinc-400 mb-1">Nama Paket / Kategori</label>
+                    <input id="admin-pkg-category" type="text" required placeholder="Contoh: Reels / TikTok Edit" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-mono text-zinc-400 mb-1">Harga</label>
+                      <input id="admin-pkg-price" type="text" required placeholder="Mulai Rp 50.000" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-mono text-zinc-400 mb-1">Estimasi Durasi</label>
+                      <input id="admin-pkg-duration" type="text" placeholder="15 – 45 detik" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-mono text-zinc-400 mb-1">Daftar Fitur (1 fitur per baris)</label>
+                    <textarea id="admin-pkg-features" rows="4" placeholder="Color grading & sound design&#10;Transisi halus / beat sync&#10;Revisi sesuai kesepakatan" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white"></textarea>
+                  </div>
+                  <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <input id="admin-pkg-popular" type="checkbox" class="rounded bg-obsidian border-white/20 text-rose-600 focus:ring-rose-500" />
+                    <span>Tandai sebagai <strong>Paling Diminati</strong></span>
+                  </label>
+                  <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">
+                    + Simpan Paket Price List
+                  </button>
+                </form>
+
+                <div class="lg:col-span-7 p-6 rounded-3xl bg-charcoal/90 border border-white/10 space-y-3">
+                  <h2 class="font-display text-2xl text-white">DAFTAR PAKET (${(d.priceList || []).length})</h2>
+                  ${
+                    (d.priceList || []).length === 0
+                      ? `<p class="text-xs text-zinc-400 py-6">Belum ada paket harga.</p>`
+                      : (d.priceList || [])
+                          .map(
+                            (pkg) => `
+                            <div class="p-4 rounded-2xl bg-obsidian/80 border ${pkg.popular ? 'border-rose-500/40' : 'border-white/10'} flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                              <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                  <span class="font-semibold text-sm text-white">${pkg.category}</span>
+                                  ${pkg.popular ? `<span class="px-2 py-0.5 rounded bg-rose-600/30 text-rose-300 font-mono text-[10px]">Paling Diminati</span>` : ''}
+                                </div>
+                                <div class="font-mono text-xs text-rose-400 mt-1">${pkg.price} • <span class="text-zinc-400">${pkg.durationEstimate}</span></div>
+                                <ul class="mt-2 space-y-1 text-xs text-zinc-300">
+                                  ${(pkg.features || []).map((f) => `<li>• ${f}</li>`).join('')}
+                                </ul>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="editPricePackage('${pkg.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white transition">
+                                  Edit
+                                </button>
+                                <button type="button" onclick="deletePricePackage('${pkg.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-xs text-rose-300 transition">
+                                  Hapus
+                                </button>
+                              </div>
+                            </div>
+                          `
+                          )
+                          .join('')
+                  }
+                </div>
+              </div>
               `
               : `
               <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
