@@ -512,7 +512,8 @@
           }
         }
         const payload = JSON.parse(JSON.stringify(dataToSync));
-        lastCloudSignature = JSON.stringify(payload);
+        const serialized = JSON.stringify(payload);
+        lastCloudSignature = serialized;
         await setDoc(cloudDocRef, payload, { merge: true });
         setCloudSyncStatus('synced', 'Tersimpan di Firestore');
         return true;
