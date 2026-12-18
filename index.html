@@ -1777,6 +1777,49 @@
       }
     }
 
+    async function handleAdminMediaUpload(event, targetType) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (targetType === 'logo') {
+        const logoInput = document.getElementById('admin-logo-url');
+        try {
+          const encodedName = encodeURI(file.name);
+          if (logoInput) logoInput.value = encodedName;
+          portfolioData.logoSrc = encodedName;
+          applyBrandLogoToUI();
+          savePortfolioData(portfolioData);
+          showToast(`Logo diarahkan ke file: ${file.name}. Klik Simpan Pengaturan Umum.`);
+        } catch (_) {
+          showToast('Gagal memproses file logo.');
+        }
+      } else if (targetType === 'bg') {
+        const bgInput = document.getElementById('admin-bg-url');
+        const bgVideo = document.getElementById('hero-loop-video');
+        const canvasEl = document.getElementById('fallback-motion-canvas');
+        try {
+          if (previewSessionBgBlobUrl) {
+            URL.revokeObjectURL(previewSessionBgBlobUrl);
+          }
+          previewSessionBgBlobUrl = URL.createObjectURL(file);
+          const encodedName = encodeURI(file.name);
+          if (bgInput) bgInput.value = encodedName;
+          portfolioData.backgroundVideoSrc = encodedName;
+          if (bgVideo) {
+            bgVideo.classList.remove('hidden');
+            if (canvasEl) canvasEl.classList.add('hidden');
+            bgVideo.src = previewSessionBgBlobUrl;
+            bgVideo.load();
+            bgVideo.play().catch(() => {});
+          }
+          savePortfolioData(portfolioData);
+          showToast(`Video background diarahkan ke: ${file.name}. Pastikan file itu ada di repo GitHub.`);
+        } catch (_) {
+          showToast('Gagal memproses file video background.');
+        }
+      }
+    }
+
     async function handleNewItemFileChange(event) {
       const files = Array.from(event.target.files || []);
       const statusBadge = document.getElementById('admin-duration-badge');
