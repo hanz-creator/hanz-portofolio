@@ -1760,47 +1760,20 @@
         tiktokCinematography: document.getElementById('admin-contact-tt2').value.trim(),
       };
 
-      savePortfolioData(portfolioData);
+      const sanitized = JSON.parse(JSON.stringify(portfolioData));
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(sanitized));
+      } catch (_) {}
       applyBrandLogoToUI();
-      showToast('Pengaturan umum & kontak tersimpan.');
-    }
 
-    async function handleAdminMediaUpload(event, targetType) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      if (targetType === 'logo') {
-        const dataUrl = await readFileAsDataUrl(file);
-        portfolioData.logoSrc = dataUrl;
-        const input = document.getElementById('admin-logo-url');
-        if (input) input.value = file.name;
-        savePortfolioData(portfolioData);
-        applyBrandLogoToUI();
-        showToast('Logo diperbarui.');
-      } else if (targetType === 'bg') {
-        const fixedName = encodeURI(file.name);
-        if (previewSessionBgBlobUrl) {
-          try { URL.revokeObjectURL(previewSessionBgBlobUrl); } catch (_) {}
-        }
-        previewSessionBgBlobUrl = URL.createObjectURL(file);
-
-        portfolioData.backgroundVideoSrc = fixedName;
-        const input = document.getElementById('admin-bg-url');
-        if (input) input.value = fixedName;
-        savePortfolioData(portfolioData);
-
-        const bgVideo = document.getElementById('hero-loop-video');
-        const canvasEl = document.getElementById('fallback-motion-canvas');
-        if (bgVideo) {
-          bgVideo.classList.remove('hidden');
-          if (canvasEl) canvasEl.classList.add('hidden');
-          bgVideo.muted = true;
-          bgVideo.loop = true;
-          bgVideo.src = previewSessionBgBlobUrl;
-          bgVideo.load();
-          bgVideo.play().catch(() => {});
-        }
-        showToast('Video latar belakang dimuat di preview & path permanen disimpan.');
+      if (typeof window.syncPortfolioToFirebase === 'function') {
+        window.syncPortfolioToFirebase(sanitized).then((ok) => {
+          if (ok) {
+            showToast('Pengaturan umum & kontak tersimpan ke Cloud.');
+          }
+        });
+      } else {
+        showToast('Pengaturan umum & kontak tersimpan lokal.');
       }
     }
 
@@ -2137,19 +2110,27 @@
         triggerImmediateAutoplayForActiveView();
       }
 
+      const pullCloud = () => {
+        if (typeof window.loadPortfolioFromFirebaseOnce === 'function') {
+          window.loadPortfolioFromFirebaseOnce().then((cloudData) => {
+            if (!cloudData || typeof cloudData !== 'object') return;
+            portfolioData = normalizePortfolioData(cloudData);
+            savePortfolioData(portfolioData, true);
+            applyBrandLogoToUI();
+            if (isAdminActive) {
+              renderAdminStudio();
+            } else {
+              renderCurrentRoute();
+              triggerImmediateAutoplayForActiveView();
+            }
+          });
+        }
+      };
+
       if (typeof window.loadPortfolioFromFirebaseOnce === 'function') {
-        window.loadPortfolioFromFirebaseOnce().then((cloudData) => {
-          if (!cloudData || typeof cloudData !== 'object') return;
-          portfolioData = normalizePortfolioData(cloudData);
-          savePortfolioData(portfolioData, true);
-          applyBrandLogoToUI();
-          if (isAdminActive) {
-            renderAdminStudio();
-          } else {
-            renderCurrentRoute();
-            triggerImmediateAutoplayForActiveView();
-          }
-        });
+        pullCloud();
+      } else {
+        setTimeout(pullCloud, 250);
       }
 
       const bar = document.getElementById('preloader-bar');
