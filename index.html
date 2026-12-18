@@ -881,9 +881,21 @@
         const applyNaturalRatio = () => {
           if (vid.videoWidth > 0 && vid.videoHeight > 0) {
             const ratio = vid.videoWidth / vid.videoHeight;
+            const mediaBox = vid.closest('[data-media-box="true"]');
+            if (mediaBox) {
+              mediaBox.classList.remove('aspect-video');
+              mediaBox.style.aspectRatio = `${vid.videoWidth} / ${vid.videoHeight}`;
+              // Batasi tinggi maksimal agar video sangat vertikal tidak terlalu panjang
+              if (ratio < 0.7) {
+                mediaBox.style.maxHeight = '75vh';
+              }
+            }
             if (ratio < 0.9) {
               vid.classList.remove('object-cover');
               vid.classList.add('object-contain', 'bg-black');
+            } else {
+              vid.classList.remove('object-contain');
+              vid.classList.add('object-cover');
             }
           }
         };
