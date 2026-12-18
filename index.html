@@ -36,12 +36,12 @@
           },
           keyframes: {
             cinematicEnter: {
-              '0%': { opacity: '0', transform: 'translateY(16px) scale(0.985)', filter: 'blur(3px)' },
-              '100%': { opacity: '1', transform: 'translateY(0) scale(1)', filter: 'blur(0)' },
+              '0%': { opacity: '0', transform: 'translateY(12px) scale(0.99)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
             },
             cinematicExit: {
-              '0%': { opacity: '1', transform: 'translateY(0) scale(1)', filter: 'blur(0)' },
-              '100%': { opacity: '0', transform: 'translateY(-10px) scale(0.99)', filter: 'blur(2px)' },
+              '0%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+              '100%': { opacity: '0', transform: 'translateY(-8px) scale(0.99)' },
             },
             logoReveal: {
               '0%': { opacity: '0', letterSpacing: '0.35em', transform: 'scale(0.9)' },
@@ -90,6 +90,8 @@
         rgba(0, 0, 0, 0.18) 80%,
         rgba(0, 0, 0, 0) 100%
       );
+      will-change: transform;
+      transform: translateZ(0);
     }
 
     .video-home-overlay {
@@ -192,7 +194,7 @@
   </div>
 
   <!-- 3. TOP NAVIGATION BAR -->
-  <header class="sticky top-0 z-40 w-full backdrop-blur-xl bg-obsidian/75 border-b border-white/10">
+  <header class="sticky top-0 z-40 w-full bg-obsidian/90 md:backdrop-blur-lg border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <button
         type="button"
@@ -340,7 +342,7 @@
   <!-- 7. MODAL PREVIEW MEDIA -->
   <div
     id="media-preview-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-2xl p-4 transition-all duration-300"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 md:backdrop-blur-xl p-4 transition-opacity duration-200"
   >
     <div class="w-full max-w-3xl rounded-3xl bg-charcoal border border-white/15 overflow-hidden shadow-2xl animate-cinematic-enter">
       <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
@@ -878,33 +880,48 @@
 
         const applyNaturalRatio = () => {
           if (vid.videoWidth > 0 && vid.videoHeight > 0) {
-            const box = vid.closest('[data-media-box="true"]');
-            if (box) {
-              box.style.aspectRatio = `${vid.videoWidth} / ${vid.videoHeight}`;
-              box.classList.remove('aspect-video');
+            const ratio = vid.videoWidth / vid.videoHeight;
+            if (ratio < 0.9) {
+              vid.classList.remove('object-cover');
+              vid.classList.add('object-contain', 'bg-black');
             }
           }
         };
-        vid.addEventListener('loadedmetadata', applyNaturalRatio, { once: true });
-        if (vid.readyState >= 1) applyNaturalRatio();
+
+        if (vid.readyState >= 1) {
+          applyNaturalRatio();
+        } else {
+          vid.addEventListener('loadedmetadata', applyNaturalRatio, { once: true });
+        }
       });
 
-      // Di HP / layar sentuh: putar otomatis hanya video yang sedang terlihat di layar
+      // Di HP / layar sentuh: putar otomatis hanya 1 video yang paling terlihat di layar agar hemat GPU
       if (isTouchDevice && 'IntersectionObserver' in window && videos.length > 0) {
+        let activeMobileVideo = null;
         cardVideoObserver = new IntersectionObserver(
           (entries) => {
             const modalOpen = !document.getElementById('media-preview-modal')?.classList.contains('hidden');
             if (modalOpen) return;
+
+            let bestEntry = null;
             entries.forEach((entry) => {
-              const vid = entry.target;
-              if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-                vid.play().catch(() => {});
-              } else {
-                vid.pause();
+              if (!entry.isIntersecting) {
+                entry.target.pause();
+                if (activeMobileVideo === entry.target) activeMobileVideo = null;
+              } else if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
+                bestEntry = entry;
               }
             });
+
+            if (bestEntry && bestEntry.intersectionRatio >= 0.5) {
+              if (activeMobileVideo && activeMobileVideo !== bestEntry.target) {
+                activeMobileVideo.pause();
+              }
+              activeMobileVideo = bestEntry.target;
+              bestEntry.target.play().catch(() => {});
+            }
           },
-          { threshold: [0.25, 0.5] }
+          { threshold: [0.25, 0.5, 0.75] }
         );
         videos.forEach((vid) => cardVideoObserver.observe(vid));
       }
