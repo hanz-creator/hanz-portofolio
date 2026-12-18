@@ -340,7 +340,7 @@
   <!-- 7. MODAL PREVIEW MEDIA -->
   <div
     id="media-preview-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-2xl p-4 transition-all duration-300"
   >
     <div class="w-full max-w-3xl rounded-3xl bg-charcoal border border-white/15 overflow-hidden shadow-2xl animate-cinematic-enter">
       <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
@@ -843,16 +843,18 @@
     let isNavigatingRoute = false;
     let previewSessionBgBlobUrl = '';
 
-    function dismissPreloader() {
-      const preloader = document.getElementById('intro-preloader');
-      if (!preloader || preloader.dataset.dismissed === 'true') return;
-      preloader.dataset.dismissed = 'true';
-      preloader.classList.add('preloader-wipe-out');
-      setTimeout(() => {
-        preloader.classList.add('hidden');
-      }, 780);
+    function pauseAllBackgroundVideos(shouldPause) {
+      const bgVideo = document.getElementById('hero-loop-video');
+      if (bgVideo) {
+        if (shouldPause) bgVideo.pause();
+        else bgVideo.play().catch(() => {});
+      }
+      document.querySelectorAll('#main-content video').forEach((vid) => {
+        if (shouldPause) {
+          vid.pause();
+        }
+      });
     }
-    window.dismissPreloader = dismissPreloader;
 
     function triggerImmediateAutoplayForActiveView() {
       const container = document.getElementById('main-content');
@@ -861,7 +863,6 @@
       container.querySelectorAll('video').forEach((vid) => {
         vid.muted = true;
         vid.defaultMuted = true;
-        vid.autoplay = true;
         vid.loop = true;
         vid.playsInline = true;
         vid.preload = 'metadata';
@@ -877,7 +878,6 @@
         };
         vid.addEventListener('loadedmetadata', applyNaturalRatio, { once: true });
         if (vid.readyState >= 1) applyNaturalRatio();
-        vid.play().catch(() => {});
       });
     }
 
@@ -1252,6 +1252,13 @@
       const container = document.getElementById('preview-modal-media-container');
       if (!modal || !container) return;
 
+      // Hentikan sementara video background & kartu agar Preview Penuh tetap ringan
+      const bgVid = document.getElementById('hero-loop-video');
+      if (bgVid && !bgVid.paused) bgVid.pause();
+      document.querySelectorAll('#main-content video').forEach((v) => {
+        if (!v.paused) v.pause();
+      });
+
       if (catEl) catEl.textContent = `${categoryLabel} • ${item.categoryTag || 'Karya'}`;
       if (titleEl) titleEl.textContent = item.title || 'Untitled Karya';
       if (descEl) descEl.textContent = item.description || '';
@@ -1305,6 +1312,10 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+
+      // Jalankan kembali video background setelah modal ditutup
+      const bgVid = document.getElementById('hero-loop-video');
+      if (bgVid) bgVid.play().catch(() => {});
     }
 
     function renderHomeView() {
@@ -1570,11 +1581,12 @@
                                       : `<video
                                           id="${vidId}"
                                           src="${src}"
-                                          autoplay
                                           loop
                                           muted
                                           playsinline
                                           preload="metadata"
+                                          onmouseenter="this.play().catch(() => {})"
+                                          onmouseleave="this.pause()"
                                           class="w-full h-full object-cover"
                                         ></video>`
                                     : `<img src="${src}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
@@ -2338,6 +2350,17 @@
         dismissPreloader();
       }, 1050);
     });
+
+    function dismissPreloader() {
+      const preloader = document.getElementById('intro-preloader');
+      if (!preloader || preloader.dataset.dismissed === 'true') return;
+      preloader.dataset.dismissed = 'true';
+      preloader.classList.add('preloader-wipe-out');
+      setTimeout(() => {
+        preloader.style.display = 'none';
+      }, 800);
+    }
+    window.dismissPreloader = dismissPreloader;
   </script>
 </body>
 </html>
