@@ -455,6 +455,40 @@
   <script>
     // Pastikan portfolioData sudah terinisialisasi sebelum <script type="module"> Firestore berjalan
     var portfolioData = window.portfolioData || null;
+    var cloudAuth = null;
+    var cloudDocRef = null;
+    var authReadyPromise = Promise.resolve(null);
+    var anonymousAuthBlocked = false;
+    var lastCloudSignature = '';
+    var isApplyingCloudSnapshot = false;
+
+    window.__cloudStatusLabel = window.__cloudStatusLabel || 'Firestore: Siap';
+
+    function updateCloudIndicatorBadge(label, level = 'ok') {
+      window.__cloudStatusLabel = label;
+      const badge = document.getElementById('admin-cloud-status');
+      if (!badge) return;
+      badge.textContent = label;
+      if (level === 'error') {
+        badge.className = 'px-3 py-1.5 rounded-xl border font-mono text-[11px] text-rose-300 bg-rose-500/15 border-rose-500/30';
+      } else if (level === 'warn') {
+        badge.className = 'px-3 py-1.5 rounded-xl border font-mono text-[11px] text-amber-300 bg-amber-500/15 border-amber-500/30';
+      } else {
+        badge.className = 'px-3 py-1.5 rounded-xl border font-mono text-[11px] text-emerald-300 bg-emerald-500/15 border-emerald-500/30';
+      }
+    }
+
+    function setCloudSyncStatus(status, detail = '') {
+      if (status === 'connected') {
+        updateCloudIndicatorBadge('Firestore: Terhubung', 'ok');
+      } else if (status === 'synced') {
+        updateCloudIndicatorBadge('Firestore: Tersimpan', 'ok');
+      } else if (status === 'error') {
+        updateCloudIndicatorBadge(`Firestore Error${detail ? `: ${detail}` : ''}`, 'error');
+      } else {
+        updateCloudIndicatorBadge(detail || 'Firestore: Siap', 'warn');
+      }
+    }
   </script>
 
   <!-- 9. FIREBASE FIRESTORE REAL-TIME ENGINE -->
@@ -475,43 +509,6 @@
 
     const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
     let cloudDb = null;
-    let cloudDocRef = null;
-    let cloudAuth = null;
-    let isApplyingCloudSnapshot = false;
-    let lastCloudSignature = '';
-    let authReadyPromise = Promise.resolve();
-    let anonymousAuthBlocked = false;
-
-    function updateCloudIndicatorBadge(statusText, tone = 'neutral') {
-      window.__cloudStatusLabel = statusText;
-      const el = document.getElementById('admin-cloud-status');
-      if (!el) return;
-      const colorMap = {
-        ok: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30',
-        warn: 'text-amber-300 bg-amber-500/15 border-amber-400/30',
-        err: 'text-rose-300 bg-rose-500/15 border-rose-400/30',
-        neutral: 'text-zinc-300 bg-white/10 border-white/15',
-      };
-      el.className = `px-3 py-1.5 rounded-xl border font-mono text-[11px] ${colorMap[tone] || colorMap.neutral}`;
-      el.textContent = statusText;
-    }
-
-    function setCloudSyncStatus(state, detail = '') {
-      window.__lastCloudSyncState = { state, detail, at: Date.now() };
-      if (state === 'error') {
-        updateCloudIndicatorBadge(`Cloud Error: ${detail || 'Cek Rules/Auth'}`, 'err');
-        if (typeof showToast === 'function') {
-          showToast('Gagal simpan ke cloud: ' + (detail || 'Cek Auth Anonymous & Firestore Rules'));
-        }
-      } else if (state === 'synced') {
-        updateCloudIndicatorBadge('Firestore: Tersimpan', 'ok');
-        if (typeof showToast === 'function') {
-          showToast('Tersimpan real-time ke Firebase Firestore.');
-        }
-      } else if (state === 'connected') {
-        updateCloudIndicatorBadge('Firestore: Terhubung', 'ok');
-      }
-    }
 
     if (isFirebaseConfigured) {
       try {
@@ -1120,35 +1117,41 @@
         }
       });
 
-      // Di HP / layar sentuh: putar otomatis hanya 1 video yang paling terlihat di layar agar hemat GPU
-      if (isTouchDevice && 'IntersectionObserver' in window && videos.length > 0) {
-        let activeMobileVideo = null;
-        cardVideoObserver = new IntersectionObserver(
-          (entries) => {
-            const modalOpen = !document.getElementById('media-preview-modal')?.classList.contains('hidden');
-            if (modalOpen) return;
-
-            let bestEntry = null;
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) {
-                entry.target.pause();
-                if (activeMobileVideo === entry.target) activeMobileVideo = null;
-              } else if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
-                bestEntry = entry;
-              }
-            });
-
-            if (bestEntry && bestEntry.intersectionRatio >= 0.5) {
-              if (activeMobileVideo && activeMobileVideo !== bestEntry.target) {
-                activeMobileVideo.pause();
-              }
-              activeMobileVideo = bestEntry.target;
-              bestEntry.target.play().catch(() => {});
+      // Di HP / layar sentuh: putar video saat sedang di-scroll, dan jeda otomatis saat berhenti scroll
+      if (isTouchDevice && videos.length > 0) {
+        let scrollIdleTimer = null;
+        const pauseAllCardVideos = () => {
+          videos.forEach((v) => v.pause());
+        };
+        const playVisibleCardVideos = () => {
+          const modalOpen = !document.getElementById('media-preview-modal')?.classList.contains('hidden');
+          if (modalOpen) return;
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          videos.forEach((v) => {
+            const rect = v.getBoundingClientRect();
+            const isVisible = rect.bottom > 0 && rect.top < vh;
+            if (isVisible) {
+              v.play().catch(() => {});
+            } else {
+              v.pause();
             }
-          },
-          { threshold: [0.25, 0.5, 0.75] }
-        );
-        videos.forEach((vid) => cardVideoObserver.observe(vid));
+          });
+        };
+
+        // Hapus listener scroll lama agar tidak menumpuk saat pindah halaman
+        if (window.__mobileScrollVideoHandler) {
+          window.removeEventListener('scroll', window.__mobileScrollVideoHandler);
+        }
+
+        window.__mobileScrollVideoHandler = () => {
+          playVisibleCardVideos();
+          if (scrollIdleTimer) clearTimeout(scrollIdleTimer);
+          scrollIdleTimer = setTimeout(() => {
+            pauseAllCardVideos();
+          }, 180);
+        };
+
+        window.addEventListener('scroll', window.__mobileScrollVideoHandler, { passive: true });
       }
     }
 
@@ -2178,6 +2181,7 @@
       if (!items.length) {
         return `<div class="rounded-2xl bg-charcoal/70 border border-white/10 p-10 text-center text-sm text-zinc-400">Belum ada karya di kategori ini.</div>`;
       }
+      const isThumbnailMode = ['short-movie', 'after-movie', 'achievements'].includes(catId);
       return `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           ${items.map((item) => {
@@ -2185,24 +2189,55 @@
             const mediaSrc = resolveMediaSrc(item.mediaUrl, item.sourceFileName);
             const isVideoFile = mediaSrc && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(mediaSrc);
             const safeItemId = String(item.id || '').replace(/'/g, "\\'");
+            const vidDomId = `card-vid-${catId}-${String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '')}`;
             return `
               <article class="flex flex-col h-full rounded-3xl bg-charcoal/90 border border-white/10 hover:border-rose-500/40 overflow-hidden transition shadow-lg">
                 <div data-media-box="true" class="relative shrink-0 aspect-video bg-black overflow-hidden">
-                  ${thumbSrc
-                    ? `<img src="${thumbSrc}" alt="${item.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/640x360/0f1015/71717a?text=Preview'" />`
-                    : isVideoFile
-                      ? `<video src="${mediaSrc}" muted loop playsinline preload="metadata" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()" class="w-full h-full object-cover"></video>`
-                      : `<div class="w-full h-full flex items-center justify-center bg-zinc-950 text-zinc-500 font-mono text-xs px-4 text-center">${item.categoryTag || 'Karya'}</div>`
-                  }
-                  <button
-                    type="button"
-                    onclick="openMediaPreviewById('${catId}', '${safeItemId}')"
-                    class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/45 transition group"
-                  >
-                    <span class="px-4 py-2 rounded-full bg-black/75 group-hover:bg-rose-600 text-white text-xs font-semibold border border-white/20 transition">
-                      ▶ Preview Penuh
-                    </span>
-                  </button>
+                  ${isThumbnailMode ? `
+                    ${thumbSrc
+                      ? `<img src="${thumbSrc}" alt="${item.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/640x360/0f1015/71717a?text=Preview'" />`
+                      : isVideoFile
+                        ? `<video src="${mediaSrc}" muted loop playsinline preload="metadata" class="w-full h-full object-cover"></video>`
+                        : `<div class="w-full h-full flex items-center justify-center bg-zinc-950 text-zinc-500 font-mono text-xs px-4 text-center">${item.categoryTag || 'Karya'}</div>`
+                    }
+                    <button
+                      type="button"
+                      onclick="openMediaPreviewById('${catId}', '${safeItemId}')"
+                      class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/45 transition group"
+                    >
+                      <span class="px-4 py-2 rounded-full bg-black/75 group-hover:bg-rose-600 text-white text-xs font-semibold border border-white/20 transition">
+                        ▶ Preview Penuh
+                      </span>
+                    </button>
+                  ` : `
+                    ${isVideoFile
+                      ? `
+                        <video
+                          id="${vidDomId}"
+                          src="${mediaSrc}"
+                          ${thumbSrc ? `poster="${thumbSrc}"` : ''}
+                          muted
+                          loop
+                          playsinline
+                          preload="metadata"
+                          onmouseenter="this.play().catch(()=>{})"
+                          onmouseleave="this.pause()"
+                          onclick="openMediaPreviewById('${catId}', '${safeItemId}')"
+                          class="w-full h-full object-cover cursor-pointer"
+                        ></video>
+                        <button
+                          type="button"
+                          onclick="toggleCardVideoSound(event, '${vidDomId}', this)"
+                          class="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-black/70 hover:bg-rose-600 text-[10px] font-mono text-white border border-white/15 transition"
+                        >
+                          🔇 Mute
+                        </button>
+                      `
+                      : thumbSrc
+                        ? `<img src="${thumbSrc}" alt="${item.title}" onclick="openMediaPreviewById('${catId}', '${safeItemId}')" class="w-full h-full object-cover cursor-pointer" onerror="this.src='https://placehold.co/640x360/0f1015/71717a?text=Preview'" />`
+                        : `<div onclick="openMediaPreviewById('${catId}', '${safeItemId}')" class="w-full h-full flex items-center justify-center bg-zinc-950 text-zinc-500 font-mono text-xs px-4 text-center cursor-pointer">${item.categoryTag || 'Karya'}</div>`
+                    }
+                  `}
                 </div>
 
                 <div class="p-5 flex flex-col flex-1 min-h-0">
